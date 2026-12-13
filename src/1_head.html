@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Era NHL Simulator</title>
+<meta name="description" content="Pick any two NHL team-seasons since 1917-18 and play the game 10,000 times. Elo for every franchise, team histories, coaches, the draft, arenas, rivalries, schedules, a county-by-county fan map of the U.S. and Canada, TV ratings and every Stanley Cup.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cellipse cx=%2716%27 cy=%2720%27 rx=%2713%27 ry=%275%27 fill=%27%23111%27/%3E%3Crect x=%273%27 y=%2713%27 width=%2726%27 height=%277%27 fill=%27%23111%27/%3E%3Cellipse cx=%2716%27 cy=%2713%27 rx=%2713%27 ry=%275%27 fill=%27%23444%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the other cross-era simulators: a scoreboard for a game that never happened, on ice */
+:root{color-scheme:light dark;--bg:light-dark(#f1f4f6,#0e1215);--card:light-dark(#ffffff,#161b1f);--ink:light-dark(#14181b,#e8ecee);--mute:light-dark(#5a636b,#97a1a9);--line:light-dark(#d6dde2,#283038);--board:#12171b;--bink:#f2f6f8;--a:#a6192e;--b:#555;--acc:light-dark(#0a6aa8,#5bb6f0);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
+h3{font:600 20px "Barlow Condensed";margin:18px 0 8px}
+.lede{color:var(--mute);margin:0;max-width:72ch}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs a{font:600 17px "Barlow Condensed";color:var(--mute);text-decoration:none;padding:7px 11px;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:38px;white-space:nowrap;border-radius:4px 4px 0 0}
+.tabs a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;margin-top:22px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;border-top:6px solid var(--a);background:var(--card);padding:12px;border-radius:6px}
+.side.b{border-color:var(--b)}
+.vs{font:600 22px "Barlow Condensed";color:var(--mute);padding-bottom:20px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,button,input[type=number],input[type=search]{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;align-items:end}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:40px;font-weight:500;padding:0 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;border-radius:20px;padding:0 14px}
+.board{background:var(--board);color:var(--bink);border-radius:10px;overflow:hidden;margin-top:22px;box-shadow:0 14px 30px -18px #000}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tm{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.tm.a{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))}
+.tm.b{background:linear-gradient(200deg,var(--b),color-mix(in srgb,var(--b) 70%,#000));grid-template-columns:auto minmax(0,1fr);text-align:right}
+.tm.b .sc{order:-1}
+.yr{font:600 20px "Barlow Condensed";opacity:.85}
+.nm{font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed";text-wrap:balance}
+.rec{font-size:14px;opacity:.85;margin-top:4px}
+.sc{font:700 clamp(56px,10vw,104px)/.9 "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.odds{padding:16px clamp(16px,3vw,28px) 20px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#333}
+.bar i{display:block;height:100%;transition:width .5s}
+.oddrow{display:flex;justify-content:space-between;font:600 26px "Barlow Condensed";margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#283036;border-top:1px solid #283036}
+.facts div{background:var(--board);padding:12px 16px}
+.facts b{display:block;font:600 24px "Barlow Condensed";white-space:nowrap}
+.facts span{font-size:13px;color:#a4adb4}
+.thead{padding:18px clamp(16px,3vw,28px);font:700 clamp(26px,4vw,38px)/1.05 "Barlow Condensed";border-left:10px solid var(--a);display:flex;align-items:center;gap:14px}
+.thead small{display:block;font:500 15px Barlow;color:#a4adb4;margin-top:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.grid2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.efig{height:420px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+th:first-child,td:first-child,td.l,th.l{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.tall{max-height:620px;overflow:auto}
+.click tbody tr{cursor:pointer}
+.click tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+tr.po td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.method{max-width:76ch}.method p{margin:0 0 12px}
+#status{color:var(--mute);margin-top:18px}
+.ectl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}
+.ectl .grow{flex:1 1 240px}
+.ectl .sm{flex:0 0 110px}
+.ectl .md{flex:0 0 180px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 4px 0 10px;min-height:40px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.chip button{border:0;background:transparent;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:300px;box-shadow:0 6px 18px -8px #000;z-index:2}
+td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
+td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.trophy{color:#c9a227}
+a{color:var(--acc)}
+.axis text{fill:var(--mute);font-size:12px;font-family:Barlow}
+.axis line,.grid line{stroke:var(--line)}
+footer{color:var(--mute);font-size:13px}
+.lg{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px}
+.blogo{width:clamp(48px,7vw,72px);height:clamp(48px,7vw,72px);object-fit:contain;background:rgba(255,255,255,.92);border-radius:50%;padding:6px;flex:none}
+.tid{display:flex;align-items:center;gap:clamp(10px,2vw,16px)}.tm.b .tid{flex-direction:row-reverse}
+.thead .blogo{width:56px;height:56px}
+.lk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:600 26px "Barlow Condensed"}.kpi span{font-size:13px;color:var(--mute)}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;touch-action:none}
+.mapbox svg{display:block;width:100%;height:auto}
+.zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+.zb button{min-height:34px;width:34px;padding:0;font-size:18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--mute)}
+@media(max-width:760px){.tm.b .tid{flex-direction:row}.pick,.teams,.grid2,.grid2e{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
+</style>
+<script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
+const DATA_V='20261213a';</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1 id="h1">Any team, any season, one sheet of ice</h1>
+<p class="lede" id="lede"></p>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#coach">Coaches</a><a href="#draft">Draft</a><a href="#arenas">Arenas</a><a href="#rivalries">Rivalries</a><a href="#schedules">Schedules</a><a href="#fanbase">Where the fans are</a><a href="#ratings">TV ratings</a><a href="#playoffs">Playoffs &amp; Stanley Cup</a><a href="#upsets">Upsets</a></nav>
+</div></header>
+
+<main class="band" style="padding-top:0" id="vSim"><div class="wrap">
+<div class="pick">
+  <div class="side a"><div><label for="tA">Team A</label><select id="tA"></select></div><div><label for="yA">Season</label><select id="yA"></select></div></div>
+  <div class="vs">vs</div>
+  <div class="side b"><div><label for="tB">Team B</label><select id="tB"></select></div><div><label for="yB">Season</label><select id="yB"></select></div></div>
+</div>
+<div class="opts">
+  <div><label>Rink</label><div class="seg" id="site"><button data-v="n" aria-pressed="true">Neutral</button><button data-v="a" aria-pressed="false">A at home</button><button data-v="b" aria-pressed="false">B at home</button></div></div>
+  <div><label>Model</label><div class="seg" id="model"><button data-v="blend" aria-pressed="true">Blend</button><button data-v="pts" aria-pressed="false">Goals</button><button data-v="elo" aria-pressed="false">Elo</button></div></div>
+  <div><label>Scoring</label><div class="seg" id="era"><button data-v="avg" aria-pressed="true">Their eras</button><button data-v="now" aria-pressed="false">Today's</button></div></div>
+  <button id="again">Simulate again</button>
+</div>
+<div class="presets" id="presets"></div>
+<p id="status">Loading ratings…</p>
+<section class="board" id="board" hidden aria-live="polite">
+  <div class="teams">
+    <div class="tm a"><div class="tid"><img class="blogo" id="lgA" alt="" hidden><div><div class="yr" id="yrA"></div><div class="nm" id="nmA"></div><div class="rec" id="coA"></div><div class="rec" id="recA"></div></div></div><div class="sc num" id="scA"></div></div>
+    <div class="tm b"><div class="tid"><img class="blogo" id="lgB" alt="" hidden><div><div class="yr" id="yrB"></div><div class="nm" id="nmB"></div><div class="rec" id="coB"></div><div class="rec" id="recB"></div></div></div><div class="sc num" id="scB"></div></div>
+  </div>
+  <div class="odds"><div class="bar"><i id="barA"></i><i id="barB"></i></div>
+  <div class="oddrow"><span id="pA"></span><span style="font-size:15px;font-family:Barlow;font-weight:500;color:#a4adb4;align-self:center">win probability</span><span id="pB"></span></div></div>
+  <div class="facts"><div><b id="fLine"></b><span>Expected goals (A–B)</span></div><div><b id="fOT"></b><span>Goes to overtime</span></div><div><b id="fSO"></b><span>Decided in a shootout</span></div><div><b id="fBlow"></b><span>Won by 3 or more</span></div></div>
+</section>
+<div class="grid2" id="detail" hidden>
+  <div class="card"><h2>How the 10,000 games ended</h2><div class="fig" id="hist"><svg id="hsvg" role="img" aria-label="Histogram of final margins"></svg><div class="tip" id="histTip" hidden></div></div><p class="note" id="histNote"></p></div>
+  <div class="card"><h2>Tale of the tape</h2><div class="scroll"><table id="tape"></table></div>
+  <p class="note">Attack and defence are goals per game better than an average team that season, adjusted for opponents and home ice. Elo is after the team's last game, playoffs included.</p></div>
+</div>
+<section style="margin-top:34px" class="card">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0">Best team-seasons</h2><div><label for="bestEra">Seasons</label><select id="bestEra" style="width:auto"><option value="1918-2100">All-time</option><option value="1943-1967">Original Six (1942–67)</option><option value="1968-1979">Expansion era (1967–79)</option><option value="1980-1993">1979–93</option><option value="1994-2005">1993–2004</option><option value="2006-2100">Since 2005–06</option></select></div></div>
+  <p class="note" style="margin:0 0 10px">By Elo after the season's last game. Tap a row, then load it into a slot.</p>
+  <div class="scroll tall"><table class="click" id="best"></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="toA">Load into A</button><button id="toB">Load into B</button><span class="note" id="selNote" style="align-self:center;margin:0"></span></div>
+</section>
+<section class="card method" style="margin-top:24px"><h2>How it works</h2>
+<p><b>Elo.</b> Every game since December 19, 1917 updates both teams' ratings. A win counts 1 whether in regulation, overtime or a shootout, a tie ½; the step is <span id="mK"></span>, multiplied by (1 + goal margin)<sup>1.2</sup> for regulation wins (overtime and shootout wins count as one-goal games with no extra weight), and scaled up for the short seasons of the early decades. Teams keep two-thirds of their rating over each summer; expansion clubs start at 1390. All settings were tuned by log loss on every game since 1930 (<span id="mLL"></span>).</p>
+<p><b>Goals.</b> For each season every team's attack and defence come from a fit of the goals in each game: goals = league average × the scorer's attack × the opponent's defence × a home-ice factor, pulled lightly toward average.</p>
+<p><b>The game.</b> Each side's goals are drawn from a Poisson curve. With the Elo model the expected goal difference is the Elo gap × <span id="mGd"></span> (fitted to every regulation result since 1950); with the goals model it is each attack against the other's defence; the blend averages the two. Scoring can be set to the two seasons' own levels (averaged) or today's. A tie after regulation goes to a five-minute three-on-three overtime (about 60% end in it) and then a shootout, as since 2015.</p>
+<p class="note" id="thru"></p></section>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vElo" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="eAdd">Add a franchise (up to 3)</label><select id="eAdd"><option value="">Choose…</option></select></div>
+<div class="sm"><label for="eFrom">From</label><select id="eFrom"></select></div><div class="sm"><label for="eTo">To</label><select id="eTo"></select></div></div>
+<div class="chips" id="eChips"></div>
+<div class="card" style="margin-top:14px"><div class="fig efig" id="eFig"><svg id="eSvg" role="img" aria-label="Elo ratings over time"></svg><div class="tip" id="eTip" hidden></div></div>
+<p class="note">Every game, playoffs included. ★ best and ▼ worst Elo in the seasons shown, ◆ Stanley Cups. The dashed line is a league-average team (1505).</p></div>
+<div class="card" style="margin-top:18px"><h2>Peaks and valleys</h2><div class="scroll"><table id="eTbl"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vTeam" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="tmSel">Franchise</label><select id="tmSel"></select></div></div>
+<div id="tmHead"></div>
+<div class="kpis" id="tmKpi"></div>
+<div class="card" style="margin-top:18px"><h2>Every season</h2><p class="note" style="margin:0 0 8px">Tap a season for its games. Records are W–L–T–OTL (overtime and shootout losses counted from 1999–2000). Attack and defence are goals per game better than average.</p><div class="scroll tall"><table class="click" id="tmTbl"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vSeason" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="snTeam">Franchise</label><select id="snTeam"></select></div><div class="sm"><label for="snYear">Season</label><select id="snYear"></select></div></div>
+<div id="snHead"></div>
+<div class="grid2"><div class="card"><h2>Game by game</h2><div class="scroll tall"><table id="snGames"></table></div><p class="note">Win % is the pregame Elo chance of winning (ties possible until 2005). Elo ± is the rating change.</p></div>
+<div class="card"><h2>The league that season</h2><div class="scroll tall"><table class="click" id="snLeague"></table></div></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vCoach" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="coSel">Head coach</label><select id="coSel"></select></div></div>
+<div id="coHead"></div>
+<div class="card" style="margin-top:18px" id="coSeasonsCard" hidden><h2>Every season</h2><div class="scroll"><table class="click" id="coSeasons"></table></div><p class="note">* coached part of the season; where the team-season article gives no split, the whole season's record is not credited to either coach.</p></div>
+<div class="card" style="margin-top:18px"><h2>All head coaches</h2><p class="note" style="margin:0 0 8px">Tap a heading to sort, a row to open. Ties include overtime losses.</p><div class="scroll tall"><table class="click" id="coAll"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vDraft" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="drTeam">Team</label><select id="drTeam"><option value="">All teams</option></select></div>
+<div class="sm"><label for="drFrom">From</label><select id="drFrom"></select></div><div class="sm"><label for="drTo">To</label><select id="drTo"></select></div>
+<div class="sm"><label for="drRound">Round</label><select id="drRound"><option value="">All</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4-99">4th+</option></select></div>
+<div class="sm"><label for="drPos">Position</label><select id="drPos"><option value="">All</option><option>C</option><option>LW</option><option>RW</option><option>D</option><option>G</option></select></div>
+<div class="md"><label for="drNat">Nationality</label><select id="drNat"><option value="">All</option></select></div>
+<div><label>Show</label><div class="seg" id="drHof"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="hof" aria-pressed="false">Hall of Famers</button></div></div></div>
+<div class="kpis" id="drKpi"></div>
+<div class="card" style="margin-top:14px"><h2>Where they were drafted from</h2><div class="mapbox" id="drMapBox"><svg id="drMap" viewBox="0 0 975 520" role="img" aria-label="Map of amateur clubs"></svg><div class="tip" id="drTip" hidden></div></div>
+<p class="note">One circle per amateur club (junior, college, high school or European club), at its Wikipedia location, sized by picks; gold rings mark Hockey Hall of Famers. Tap a circle to list its players. <span id="drUnplaced"></span></p></div>
+<div class="grid2e"><div class="card"><h2>By nationality</h2><div class="scroll tall"><table id="drNats"></table></div></div><div class="card"><h2>By league</h2><div class="scroll tall"><table id="drLeagues"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2 id="drListH">Picks</h2><div class="scroll tall"><table id="drList"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vArena" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="arTeam">Team</label><select id="arTeam"><option value="">All teams</option></select></div><div class="sm"><label for="arFrom">From</label><select id="arFrom"></select></div><div class="sm"><label for="arTo">To</label><select id="arTo"></select></div></div>
+<div class="card" style="margin-top:14px"><div class="mapbox"><svg id="arMap" viewBox="0 0 975 560" role="img" aria-label="Map of NHL arenas"></svg><div class="tip" id="arTip" hidden></div></div>
+<p class="note">Every home arena named in the team-season articles, coloured by its longest tenant and sized by home games; faded once no longer used. Tap one for its story.</p></div>
+<div id="arOne"></div>
+<div class="card" style="margin-top:18px"><h2>Every arena</h2><p class="note" style="margin:0 0 8px">Home edge: goals per game the home team scored better than the two teams' Elo ratings predicted on neutral ice. Tap a heading to sort.</p><div class="scroll tall"><table class="click" id="arTbl"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>Home ice, season by season</h2><div class="fig" style="height:300px"><svg id="arHfa" role="img" aria-label="Home edge by season"></svg></div><p class="note">League-wide home edge in goals per game, every regular season (neutral-site games left out).</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vRiv" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="rvA">Team</label><select id="rvA"></select></div><div class="md"><label for="rvB">Opponent</label><select id="rvB"><option value="">Their rivals…</option></select></div>
+<div><label>Rank by</label><div class="seg" id="rvSort"><button data-v="pts" aria-pressed="true">Fans' rivalry points</button><button data-v="g" aria-pressed="false">Games</button><button data-v="even" aria-pressed="false">Closest</button></div></div></div>
+<div id="rvOne"></div>
+<div class="card" style="margin-top:18px"><h2 id="rvListH">Rivalries</h2><div class="scroll tall"><table class="click" id="rvList"></table></div><p class="note">Rivalry points: of 100 points each fan base can spread over its rivals, how many it gives the other (KnowRivalry surveys). Records are regular season and playoffs, ties and overtime losses as the middle number.</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vSch" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="scYear">Season</label><select id="scYear"></select></div><div class="md"><label for="scTeam">Team</label><select id="scTeam"><option value="">Whole league</option></select></div></div>
+<div class="grid2"><div class="card"><h2 id="scH">Strength of schedule</h2><div class="scroll tall"><table class="click" id="scTbl"></table></div></div>
+<div class="card"><h2>Schedule against results</h2><div class="fig" style="height:380px"><svg id="scSvg" role="img" aria-label="Strength of schedule against points share"></svg><div class="tip" id="scTip" hidden></div></div><p class="note">Across: the points share a league-average team (Elo 1505) would expect against the same opponents at the same rinks. Up: the team's actual points share.</p></div></div>
+<div class="card" style="margin-top:18px"><h2>Hardest and easiest schedules since 1917</h2><div class="grid2e" style="margin-top:0"><div class="scroll"><table class="click" id="scHard"></table></div><div class="scroll"><table class="click" id="scEasy"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2>The toughest roads to the Cup</h2><p class="note" style="margin:0 0 8px">Each champion's playoff opponents, by their average Elo going into the series.</p><div class="scroll tall"><table class="click" id="scRoad"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vFan" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="fnTeam">Team</label><select id="fnTeam"></select></div>
+<div><label>Show</label><div class="seg" id="fnShow"><button data-v="lead" aria-pressed="true">Who leads each area</button><button data-v="team" aria-pressed="false">One team's fans</button></div></div>
+<div class="grow"><label for="fnYr">Season <b id="fnYrL"></b></label><input type="range" id="fnYr" step="1"></div><button id="fnPlay">▶ Play</button>
+<label style="display:flex;gap:6px;align-items:center;margin:0 0 10px"><input type="checkbox" id="fnFade" checked> Fade close races</label></div>
+<section class="board"><div class="thead" id="fnMapH" style="border-color:var(--acc)">Who leads each area</div><div class="facts" id="fnFacts"></div></section>
+<div class="card" style="margin-top:14px;padding:10px"><div class="mapbox" id="fnBox"><svg id="fnMap" viewBox="0 0 975 640" role="img" aria-label="Map of NHL fans by U.S. county and Canadian census division"></svg>
+<div class="zb"><button id="fnZin" aria-label="Zoom in">+</button><button id="fnZout" aria-label="Zoom out">−</button><button id="fnZ0" aria-label="Reset zoom" style="font-size:13px">⟲</button></div><div class="tip" id="fnTip" hidden></div></div>
+<p class="note" id="fnMapNote"></p></div>
+<div class="card" id="fnCounty" style="margin-top:18px" hidden></div>
+<div class="grid2"><div class="card"><h2 id="fnTblH">Biggest fanbases</h2><div class="scroll tall"><table class="click" id="fnTbl"></table></div></div>
+<div class="card"><h2>States and provinces</h2><div class="scroll tall"><table class="click" id="fnStates"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2 id="fnChartH">Share of fans, season by season</h2><div class="fig" style="height:320px"><svg id="fnChart" viewBox="0 0 940 320" role="img" aria-label="Share of modelled fans by season"></svg><div class="tip" id="fnChartTip" hidden></div></div><p class="note" id="fnChartNote"></p></div>
+<section class="card method" style="margin-top:18px"><h2>How the fan model works</h2>
+<p>The model is the one built for the <a href="https://zachzc3.github.io/nfl-cross-era-sim/#fanbase">NFL simulator</a>, tuned there against the site owner's local knowledge, run here on NHL history and on both sides of the border: 3,142 U.S. counties and Canada's 293 census divisions (Statistics Canada's units for counting people, mostly counties and regional municipalities).</p>
+<p><b>Home strength.</b> Each team pulls on every area by distance from its arena (falling off as (miles + 40)<sup>−3</sup>), twice as hard inside the league's 50-mile home territory and five times as hard in its home state or province. The pull grows with the seasons it has spent in the market (a team that has been somewhere 80 years beats an expansion team next door). Near a team, the share of fans who follow a team from far away gives way to the local club, more so where more residents were born in the state.</p>
+<p><b>State and provincial pride.</b> Anywhere in a state or province with a team, part of the far-away following goes to its own teams instead: Saskatchewan has no team but leans to the prairie clubs; Quebec holds to the Canadiens. A market's home state is where most people within 40 miles live, with a second state counting too when it holds 30% of them.</p>
+<p><b>National following.</b> Part of every area's fans pick a team from anywhere, in proportion to its Stanley Cups, playoff wins and winning seasons, remembered for generations (a Cup before television counts less), and its Wikipedia page views beyond what results and market size explain. Unlike the NFL's, that following thins with distance (half as strong 400 miles away), since hockey fans far from any team mostly follow the nearest clubs. In Canada it also leans <span id="fnCp"></span>× to Canadian clubs (a fan in Prince Edward Island is far likelier to follow the Leafs or the Canadiens than the Lightning), and in the U.S. 2× to American ones.</p>
+<p><b>Former homes and moves.</b> A team that leaves keeps a share where it played, fading by a fifth each year (faster than in the NFL model: Nordiques, North Stars and Thrashers fans mostly did not follow their teams; the Coyotes' recent Arizona years still show as Utah's), and fans are sticky: each season keeps 70% of the last season's split, so a new team builds its following over years.</p>
+<p><b>Transplants (U.S. only).</b> Residents born in another state keep part of their birth state's fanbase, and so do their children (Census and IPUMS birthplace counts). Canada has no comparable open province-of-birth series by census division here, so Canadian areas have no transplant mix.</p>
+<p><b>How many fans.</b> The map shows shares, which don't depend on how much an area cares about hockey. Totals do, so each person counts once in Canada and, in the U.S., from 0.15 far from any team up to 0.6 near one (an assumption: the NHL's U.S. audience is concentrated in its markets; Canada's is national). The shares come out of the model; the totals are only as good as that weight.</p>
+<p class="note">Canadian census-division populations are Statistics Canada's from 2006 on (via Wikipedia); before that each division keeps its 2006 share of its province, scaled by the province's census counts. Boundaries: Statistics Canada 2021 cartographic boundary file (Statistics Canada Open Licence). Not a survey: no poll covers fans at this level. The New York leans and Latino rooting habits tuned into the NFL model are left out here.</p></section>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vRat" hidden><div class="wrap">
+<div class="kpis" id="raKpi"></div>
+<div class="card" style="margin-top:14px"><h2>The Stanley Cup Final on U.S. television</h2><div class="fig" style="height:340px"><svg id="raSvg" role="img" aria-label="Stanley Cup Final average U.S. audience by year"></svg><div class="tip" id="raTip" hidden></div></div><p class="note">Average U.S. viewers per game (millions, bars) since 2006 and household rating (line) since 1995. Fox and ABC (1995–2004) are network games only; the cable games of those years have no published figures here.</p></div>
+<div class="card" style="margin-top:18px"><h2>Game by game</h2><div class="scroll"><table id="raGames"></table></div><p class="note">Viewers in millions (household rating). Highest of each game number in bold.</p></div>
+<div class="grid2e"><div class="card"><h2>Most-watched Final games in the U.S.</h2><div class="scroll"><table id="raTop"></table></div></div><div class="card"><h2>The Winter Classic</h2><div class="scroll"><table id="raWC"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2>In Canada</h2><div id="raCa"></div><p class="note">Canadian audiences as the Wikipedia article reports them (CBC and Sportsnet); no full yearly series is openly available.</p></div>
+<div class="card" style="margin-top:18px"><h2>Which teams' Finals drew</h2><div class="scroll"><table id="raTeams"></table></div><p class="note">Each Final's average U.S. viewers against the average of the Finals three years either side (2006 on), credited to both teams.</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vPO" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="poYear">Season</label><select id="poYear"><option value="">Every champion</option></select></div></div>
+<div id="poOne"></div>
+<div class="card" style="margin-top:18px" id="poChampsCard"><h2>Every champion</h2><p class="note" style="margin:0 0 8px">Stanley Cup winners from 1917–18 (before 1926–27 the NHL champion played the western leagues' for the Cup). Tap a heading to sort by the champion's Elo; tap a row for that season's playoffs.</p><div class="scroll tall"><table class="click" id="poChamps"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>Franchises</h2><div class="scroll tall"><table class="click" id="poFr"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="upTeam">Team</label><select id="upTeam"><option value="">All teams</option></select></div><div class="sm"><label for="upFrom">From</label><select id="upFrom"></select></div><div class="sm"><label for="upTo">To</label><select id="upTo"></select></div>
+<div><label>Games</label><div class="seg" id="upKind"><button data-v="all" aria-pressed="true">All</button><button data-v="po" aria-pressed="false">Playoffs</button><button data-v="series" aria-pressed="false">Playoff series</button></div></div></div>
+<div class="card" style="margin-top:14px"><h2 id="upH">The 100 biggest upsets</h2><div class="scroll tall"><table class="click" id="upTbl"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>How often the underdog wins</h2><div class="fig" style="height:280px"><svg id="upSvg" role="img" aria-label="Share of games won by the Elo underdog by season"></svg></div><p class="note">Share of decided games won by the team with the lower pregame Elo chance, every season.</p></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>Game results 1917–2023: <a href="https://github.com/fivethirtyeight/data/tree/master/nhl-forecasts">FiveThirtyEight</a> (CC BY 4.0); from 2023–24 and team, coach, arena, draft and TV figures: Wikipedia (CC BY-SA 4.0); rivalry points: <a href="https://knowrivalry.com/league/nhl/">KnowRivalry</a> (CC BY-SA); county shapes and populations: U.S. Census Bureau via <a href="https://github.com/topojson/us-atlas">us-atlas</a>; census divisions: Statistics Canada (Statistics Canada Open Licence). Logos are the teams' trademarks, shown small for identification. Not affiliated with the NHL. <a href="https://github.com/zachzc3/nhl-cross-era-sim">Source and method</a> · <a href="https://zachzc3.github.io/">More sports sites</a></p>
+</div></footer>

@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Era NHL Simulator</title>
+<meta name="description" content="Pick any two NHL team-seasons since 1917-18 and play the game 10,000 times. Elo for every franchise, team histories, coaches, the draft, arenas, rivalries, schedules, a county-by-county fan map of the U.S. and Canada, TV ratings and every Stanley Cup.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cellipse cx=%2716%27 cy=%2720%27 rx=%2713%27 ry=%275%27 fill=%27%23111%27/%3E%3Crect x=%273%27 y=%2713%27 width=%2726%27 height=%277%27 fill=%27%23111%27/%3E%3Cellipse cx=%2716%27 cy=%2713%27 rx=%2713%27 ry=%275%27 fill=%27%23444%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the other cross-era simulators: a scoreboard for a game that never happened, on ice */
+:root{color-scheme:light dark;--bg:light-dark(#f1f4f6,#0e1215);--card:light-dark(#ffffff,#161b1f);--ink:light-dark(#14181b,#e8ecee);--mute:light-dark(#5a636b,#97a1a9);--line:light-dark(#d6dde2,#283038);--board:#12171b;--bink:#f2f6f8;--a:#a6192e;--b:#555;--acc:light-dark(#0a6aa8,#5bb6f0);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
+h3{font:600 20px "Barlow Condensed";margin:18px 0 8px}
+.lede{color:var(--mute);margin:0;max-width:72ch}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs a{font:600 17px "Barlow Condensed";color:var(--mute);text-decoration:none;padding:7px 11px;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:38px;white-space:nowrap;border-radius:4px 4px 0 0}
+.tabs a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;margin-top:22px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;border-top:6px solid var(--a);background:var(--card);padding:12px;border-radius:6px}
+.side.b{border-color:var(--b)}
+.vs{font:600 22px "Barlow Condensed";color:var(--mute);padding-bottom:20px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,button,input[type=number],input[type=search]{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;align-items:end}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:40px;font-weight:500;padding:0 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;border-radius:20px;padding:0 14px}
+.board{background:var(--board);color:var(--bink);border-radius:10px;overflow:hidden;margin-top:22px;box-shadow:0 14px 30px -18px #000}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tm{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.tm.a{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))}
+.tm.b{background:linear-gradient(200deg,var(--b),color-mix(in srgb,var(--b) 70%,#000));grid-template-columns:auto minmax(0,1fr);text-align:right}
+.tm.b .sc{order:-1}
+.yr{font:600 20px "Barlow Condensed";opacity:.85}
+.nm{font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed";text-wrap:balance}
+.rec{font-size:14px;opacity:.85;margin-top:4px}
+.sc{font:700 clamp(56px,10vw,104px)/.9 "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.odds{padding:16px clamp(16px,3vw,28px) 20px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#333}
+.bar i{display:block;height:100%;transition:width .5s}
+.oddrow{display:flex;justify-content:space-between;font:600 26px "Barlow Condensed";margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#283036;border-top:1px solid #283036}
+.facts div{background:var(--board);padding:12px 16px}
+.facts b{display:block;font:600 24px "Barlow Condensed";white-space:nowrap}
+.facts span{font-size:13px;color:#a4adb4}
+.thead{padding:18px clamp(16px,3vw,28px);font:700 clamp(26px,4vw,38px)/1.05 "Barlow Condensed";border-left:10px solid var(--a);display:flex;align-items:center;gap:14px}
+.thead small{display:block;font:500 15px Barlow;color:#a4adb4;margin-top:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.grid2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.efig{height:420px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+th:first-child,td:first-child,td.l,th.l{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.tall{max-height:620px;overflow:auto}
+.click tbody tr{cursor:pointer}
+.click tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+tr.po td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.method{max-width:76ch}.method p{margin:0 0 12px}
+#status{color:var(--mute);margin-top:18px}
+.ectl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}
+.ectl .grow{flex:1 1 240px}
+.ectl .sm{flex:0 0 110px}
+.ectl .md{flex:0 0 180px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 4px 0 10px;min-height:40px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.chip button{border:0;background:transparent;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:300px;box-shadow:0 6px 18px -8px #000;z-index:2}
+td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
+td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.trophy{color:#c9a227}
+a{color:var(--acc)}
+.axis text{fill:var(--mute);font-size:12px;font-family:Barlow}
+.axis line,.grid line{stroke:var(--line)}
+footer{color:var(--mute);font-size:13px}
+.lg{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px}
+.blogo{width:clamp(48px,7vw,72px);height:clamp(48px,7vw,72px);object-fit:contain;background:rgba(255,255,255,.92);border-radius:50%;padding:6px;flex:none}
+.tid{display:flex;align-items:center;gap:clamp(10px,2vw,16px)}.tm.b .tid{flex-direction:row-reverse}
+.thead .blogo{width:56px;height:56px}
+.lk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:600 26px "Barlow Condensed"}.kpi span{font-size:13px;color:var(--mute)}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;touch-action:none}
+.mapbox svg{display:block;width:100%;height:auto}
+.zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+.zb button{min-height:34px;width:34px;padding:0;font-size:18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--mute)}
+@media(max-width:760px){.tm.b .tid{flex-direction:row}.pick,.teams,.grid2,.grid2e{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
+</style>
+<script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
+const DATA_V='20261213a';</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1 id="h1">Any team, any season, one sheet of ice</h1>
+<p class="lede" id="lede"></p>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#coach">Coaches</a><a href="#draft">Draft</a><a href="#arenas">Arenas</a><a href="#rivalries">Rivalries</a><a href="#schedules">Schedules</a><a href="#fanbase">Where the fans are</a><a href="#ratings">TV ratings</a><a href="#playoffs">Playoffs &amp; Stanley Cup</a><a href="#upsets">Upsets</a></nav>
+</div></header>
+
+<main class="band" style="padding-top:0" id="vSim"><div class="wrap">
+<div class="pick">
+  <div class="side a"><div><label for="tA">Team A</label><select id="tA"></select></div><div><label for="yA">Season</label><select id="yA"></select></div></div>
+  <div class="vs">vs</div>
+  <div class="side b"><div><label for="tB">Team B</label><select id="tB"></select></div><div><label for="yB">Season</label><select id="yB"></select></div></div>
+</div>
+<div class="opts">
+  <div><label>Rink</label><div class="seg" id="site"><button data-v="n" aria-pressed="true">Neutral</button><button data-v="a" aria-pressed="false">A at home</button><button data-v="b" aria-pressed="false">B at home</button></div></div>
+  <div><label>Model</label><div class="seg" id="model"><button data-v="blend" aria-pressed="true">Blend</button><button data-v="pts" aria-pressed="false">Goals</button><button data-v="elo" aria-pressed="false">Elo</button></div></div>
+  <div><label>Scoring</label><div class="seg" id="era"><button data-v="avg" aria-pressed="true">Their eras</button><button data-v="now" aria-pressed="false">Today's</button></div></div>
+  <button id="again">Simulate again</button>
+</div>
+<div class="presets" id="presets"></div>
+<p id="status">Loading ratings…</p>
+<section class="board" id="board" hidden aria-live="polite">
+  <div class="teams">
+    <div class="tm a"><div class="tid"><img class="blogo" id="lgA" alt="" hidden><div><div class="yr" id="yrA"></div><div class="nm" id="nmA"></div><div class="rec" id="coA"></div><div class="rec" id="recA"></div></div></div><div class="sc num" id="scA"></div></div>
+    <div class="tm b"><div class="tid"><img class="blogo" id="lgB" alt="" hidden><div><div class="yr" id="yrB"></div><div class="nm" id="nmB"></div><div class="rec" id="coB"></div><div class="rec" id="recB"></div></div></div><div class="sc num" id="scB"></div></div>
+  </div>
+  <div class="odds"><div class="bar"><i id="barA"></i><i id="barB"></i></div>
+  <div class="oddrow"><span id="pA"></span><span style="font-size:15px;font-family:Barlow;font-weight:500;color:#a4adb4;align-self:center">win probability</span><span id="pB"></span></div></div>
+  <div class="facts"><div><b id="fLine"></b><span>Expected goals (A–B)</span></div><div><b id="fOT"></b><span>Goes to overtime</span></div><div><b id="fSO"></b><span>Decided in a shootout</span></div><div><b id="fBlow"></b><span>Won by 3 or more</span></div></div>
+</section>
+<div class="grid2" id="detail" hidden>
+  <div class="card"><h2>How the 10,000 games ended</h2><div class="fig" id="hist"><svg id="hsvg" role="img" aria-label="Histogram of final margins"></svg><div class="tip" id="histTip" hidden></div></div><p class="note" id="histNote"></p></div>
+  <div class="card"><h2>Tale of the tape</h2><div class="scroll"><table id="tape"></table></div>
+  <p class="note">Attack and defence are goals per game better than an average team that season, adjusted for opponents and home ice. Elo is after the team's last game, playoffs included.</p></div>
+</div>
+<section style="margin-top:34px" class="card">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0">Best team-seasons</h2><div><label for="bestEra">Seasons</label><select id="bestEra" style="width:auto"><option value="1918-2100">All-time</option><option value="1943-1967">Original Six (1942–67)</option><option value="1968-1979">Expansion era (1967–79)</option><option value="1980-1993">1979–93</option><option value="1994-2005">1993–2004</option><option value="2006-2100">Since 2005–06</option></select></div></div>
+  <p class="note" style="margin:0 0 10px">By Elo after the season's last game. Tap a row, then load it into a slot.</p>
+  <div class="scroll tall"><table class="click" id="best"></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="toA">Load into A</button><button id="toB">Load into B</button><span class="note" id="selNote" style="align-self:center;margin:0"></span></div>
+</section>
+<section class="card method" style="margin-top:24px"><h2>How it works</h2>
+<p><b>Elo.</b> Every game since December 19, 1917 updates both teams' ratings. A win counts 1 whether in regulation, overtime or a shootout, a tie ½; the step is <span id="mK"></span>, multiplied by (1 + goal margin)<sup>1.2</sup> for regulation wins (overtime and shootout wins count as one-goal games with no extra weight), and scaled up for the short seasons of the early decades. Teams keep two-thirds of their rating over each summer; expansion clubs start at 1390. All settings were tuned by log loss on every game since 1930 (<span id="mLL"></span>).</p>
+<p><b>Goals.</b> For each season every team's attack and defence come from a fit of the goals in each game: goals = league average × the scorer's attack × the opponent's defence × a home-ice factor, pulled lightly toward average.</p>
+<p><b>The game.</b> Each side's goals are drawn from a Poisson curve. With the Elo model the expected goal difference is the Elo gap × <span id="mGd"></span> (fitted to every regulation result since 1950); with the goals model it is each attack against the other's defence; the blend averages the two. Scoring can be set to the two seasons' own levels (averaged) or today's. A tie after regulation goes to a five-minute three-on-three overtime (about 60% end in it) and then a shootout, as since 2015.</p>
+<p class="note" id="thru"></p></section>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vElo" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="eAdd">Add a franchise (up to 3)</label><select id="eAdd"><option value="">Choose…</option></select></div>
+<div class="sm"><label for="eFrom">From</label><select id="eFrom"></select></div><div class="sm"><label for="eTo">To</label><select id="eTo"></select></div></div>
+<div class="chips" id="eChips"></div>
+<div class="card" style="margin-top:14px"><div class="fig efig" id="eFig"><svg id="eSvg" role="img" aria-label="Elo ratings over time"></svg><div class="tip" id="eTip" hidden></div></div>
+<p class="note">Every game, playoffs included. ★ best and ▼ worst Elo in the seasons shown, ◆ Stanley Cups. The dashed line is a league-average team (1505).</p></div>
+<div class="card" style="margin-top:18px"><h2>Peaks and valleys</h2><div class="scroll"><table id="eTbl"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vTeam" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="tmSel">Franchise</label><select id="tmSel"></select></div></div>
+<div id="tmHead"></div>
+<div class="kpis" id="tmKpi"></div>
+<div class="card" style="margin-top:18px"><h2>Every season</h2><p class="note" style="margin:0 0 8px">Tap a season for its games. Records are W–L–T–OTL (overtime and shootout losses counted from 1999–2000). Attack and defence are goals per game better than average.</p><div class="scroll tall"><table class="click" id="tmTbl"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vSeason" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="snTeam">Franchise</label><select id="snTeam"></select></div><div class="sm"><label for="snYear">Season</label><select id="snYear"></select></div></div>
+<div id="snHead"></div>
+<div class="grid2"><div class="card"><h2>Game by game</h2><div class="scroll tall"><table id="snGames"></table></div><p class="note">Win % is the pregame Elo chance of winning (ties possible until 2005). Elo ± is the rating change.</p></div>
+<div class="card"><h2>The league that season</h2><div class="scroll tall"><table class="click" id="snLeague"></table></div></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vCoach" hidden><div class="wrap">
+<div class="ectl"><div class="grow"><label for="coSel">Head coach</label><select id="coSel"></select></div></div>
+<div id="coHead"></div>
+<div class="card" style="margin-top:18px" id="coSeasonsCard" hidden><h2>Every season</h2><div class="scroll"><table class="click" id="coSeasons"></table></div><p class="note">* coached part of the season; where the team-season article gives no split, the whole season's record is not credited to either coach.</p></div>
+<div class="card" style="margin-top:18px"><h2>All head coaches</h2><p class="note" style="margin:0 0 8px">Tap a heading to sort, a row to open. Ties include overtime losses.</p><div class="scroll tall"><table class="click" id="coAll"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vDraft" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="drTeam">Team</label><select id="drTeam"><option value="">All teams</option></select></div>
+<div class="sm"><label for="drFrom">From</label><select id="drFrom"></select></div><div class="sm"><label for="drTo">To</label><select id="drTo"></select></div>
+<div class="sm"><label for="drRound">Round</label><select id="drRound"><option value="">All</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4-99">4th+</option></select></div>
+<div class="sm"><label for="drPos">Position</label><select id="drPos"><option value="">All</option><option>C</option><option>LW</option><option>RW</option><option>D</option><option>G</option></select></div>
+<div class="md"><label for="drNat">Nationality</label><select id="drNat"><option value="">All</option></select></div>
+<div><label>Show</label><div class="seg" id="drHof"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="hof" aria-pressed="false">Hall of Famers</button></div></div></div>
+<div class="kpis" id="drKpi"></div>
+<div class="card" style="margin-top:14px"><h2>Where they were drafted from</h2><div class="mapbox" id="drMapBox"><svg id="drMap" viewBox="0 0 975 520" role="img" aria-label="Map of amateur clubs"></svg><div class="tip" id="drTip" hidden></div></div>
+<p class="note">One circle per amateur club (junior, college, high school or European club), at its Wikipedia location, sized by picks; gold rings mark Hockey Hall of Famers. Tap a circle to list its players. <span id="drUnplaced"></span></p></div>
+<div class="grid2e"><div class="card"><h2>By nationality</h2><div class="scroll tall"><table id="drNats"></table></div></div><div class="card"><h2>By league</h2><div class="scroll tall"><table id="drLeagues"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2 id="drListH">Picks</h2><div class="scroll tall"><table id="drList"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vArena" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="arTeam">Team</label><select id="arTeam"><option value="">All teams</option></select></div><div class="sm"><label for="arFrom">From</label><select id="arFrom"></select></div><div class="sm"><label for="arTo">To</label><select id="arTo"></select></div></div>
+<div class="card" style="margin-top:14px"><div class="mapbox"><svg id="arMap" viewBox="0 0 975 560" role="img" aria-label="Map of NHL arenas"></svg><div class="tip" id="arTip" hidden></div></div>
+<p class="note">Every home arena named in the team-season articles, coloured by its longest tenant and sized by home games; faded once no longer used. Tap one for its story.</p></div>
+<div id="arOne"></div>
+<div class="card" style="margin-top:18px"><h2>Every arena</h2><p class="note" style="margin:0 0 8px">Home edge: goals per game the home team scored better than the two teams' Elo ratings predicted on neutral ice. Tap a heading to sort.</p><div class="scroll tall"><table class="click" id="arTbl"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>Home ice, season by season</h2><div class="fig" style="height:300px"><svg id="arHfa" role="img" aria-label="Home edge by season"></svg></div><p class="note">League-wide home edge in goals per game, every regular season (neutral-site games left out).</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vRiv" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="rvA">Team</label><select id="rvA"></select></div><div class="md"><label for="rvB">Opponent</label><select id="rvB"><option value="">Their rivals…</option></select></div>
+<div><label>Rank by</label><div class="seg" id="rvSort"><button data-v="pts" aria-pressed="true">Fans' rivalry points</button><button data-v="g" aria-pressed="false">Games</button><button data-v="even" aria-pressed="false">Closest</button></div></div></div>
+<div id="rvOne"></div>
+<div class="card" style="margin-top:18px"><h2 id="rvListH">Rivalries</h2><div class="scroll tall"><table class="click" id="rvList"></table></div><p class="note">Rivalry points: of 100 points each fan base can spread over its rivals, how many it gives the other (KnowRivalry surveys). Records are regular season and playoffs, ties and overtime losses as the middle number.</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vSch" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="scYear">Season</label><select id="scYear"></select></div><div class="md"><label for="scTeam">Team</label><select id="scTeam"><option value="">Whole league</option></select></div></div>
+<div class="grid2"><div class="card"><h2 id="scH">Strength of schedule</h2><div class="scroll tall"><table class="click" id="scTbl"></table></div></div>
+<div class="card"><h2>Schedule against results</h2><div class="fig" style="height:380px"><svg id="scSvg" role="img" aria-label="Strength of schedule against points share"></svg><div class="tip" id="scTip" hidden></div></div><p class="note">Across: the points share a league-average team (Elo 1505) would expect against the same opponents at the same rinks. Up: the team's actual points share.</p></div></div>
+<div class="card" style="margin-top:18px"><h2>Hardest and easiest schedules since 1917</h2><div class="grid2e" style="margin-top:0"><div class="scroll"><table class="click" id="scHard"></table></div><div class="scroll"><table class="click" id="scEasy"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2>The toughest roads to the Cup</h2><p class="note" style="margin:0 0 8px">Each champion's playoff opponents, by their average Elo going into the series.</p><div class="scroll tall"><table class="click" id="scRoad"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vFan" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="fnTeam">Team</label><select id="fnTeam"></select></div>
+<div><label>Show</label><div class="seg" id="fnShow"><button data-v="lead" aria-pressed="true">Who leads each area</button><button data-v="team" aria-pressed="false">One team's fans</button></div></div>
+<div class="grow"><label for="fnYr">Season <b id="fnYrL"></b></label><input type="range" id="fnYr" step="1"></div><button id="fnPlay">▶ Play</button>
+<label style="display:flex;gap:6px;align-items:center;margin:0 0 10px"><input type="checkbox" id="fnFade" checked> Fade close races</label></div>
+<section class="board"><div class="thead" id="fnMapH" style="border-color:var(--acc)">Who leads each area</div><div class="facts" id="fnFacts"></div></section>
+<div class="card" style="margin-top:14px;padding:10px"><div class="mapbox" id="fnBox"><svg id="fnMap" viewBox="0 0 975 640" role="img" aria-label="Map of NHL fans by U.S. county and Canadian census division"></svg>
+<div class="zb"><button id="fnZin" aria-label="Zoom in">+</button><button id="fnZout" aria-label="Zoom out">−</button><button id="fnZ0" aria-label="Reset zoom" style="font-size:13px">⟲</button></div><div class="tip" id="fnTip" hidden></div></div>
+<p class="note" id="fnMapNote"></p></div>
+<div class="card" id="fnCounty" style="margin-top:18px" hidden></div>
+<div class="grid2"><div class="card"><h2 id="fnTblH">Biggest fanbases</h2><div class="scroll tall"><table class="click" id="fnTbl"></table></div></div>
+<div class="card"><h2>States and provinces</h2><div class="scroll tall"><table class="click" id="fnStates"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2 id="fnChartH">Share of fans, season by season</h2><div class="fig" style="height:320px"><svg id="fnChart" viewBox="0 0 940 320" role="img" aria-label="Share of modelled fans by season"></svg><div class="tip" id="fnChartTip" hidden></div></div><p class="note" id="fnChartNote"></p></div>
+<section class="card method" style="margin-top:18px"><h2>How the fan model works</h2>
+<p>The model is the one built for the <a href="https://zachzc3.github.io/nfl-cross-era-sim/#fanbase">NFL simulator</a>, tuned there against the site owner's local knowledge, run here on NHL history and on both sides of the border: 3,142 U.S. counties and Canada's 293 census divisions (Statistics Canada's units for counting people, mostly counties and regional municipalities).</p>
+<p><b>Home strength.</b> Each team pulls on every area by distance from its arena (falling off as (miles + 40)<sup>−3</sup>), twice as hard inside the league's 50-mile home territory and five times as hard in its home state or province. The pull grows with the seasons it has spent in the market (a team that has been somewhere 80 years beats an expansion team next door). Near a team, the share of fans who follow a team from far away gives way to the local club, more so where more residents were born in the state.</p>
+<p><b>State and provincial pride.</b> Anywhere in a state or province with a team, part of the far-away following goes to its own teams instead: Saskatchewan has no team but leans to the prairie clubs; Quebec holds to the Canadiens. A market's home state is where most people within 40 miles live, with a second state counting too when it holds 30% of them.</p>
+<p><b>National following.</b> Part of every area's fans pick a team from anywhere, in proportion to its Stanley Cups, playoff wins and winning seasons, remembered for generations (a Cup before television counts less), and its Wikipedia page views beyond what results and market size explain. Unlike the NFL's, that following thins with distance (half as strong 400 miles away), since hockey fans far from any team mostly follow the nearest clubs. In Canada it also leans <span id="fnCp"></span>× to Canadian clubs (a fan in Prince Edward Island is far likelier to follow the Leafs or the Canadiens than the Lightning), and in the U.S. 2× to American ones.</p>
+<p><b>Former homes and moves.</b> A team that leaves keeps a share where it played, fading by a fifth each year (faster than in the NFL model: Nordiques, North Stars and Thrashers fans mostly did not follow their teams; the Coyotes' recent Arizona years still show as Utah's), and fans are sticky: each season keeps 70% of the last season's split, so a new team builds its following over years.</p>
+<p><b>Transplants (U.S. only).</b> Residents born in another state keep part of their birth state's fanbase, and so do their children (Census and IPUMS birthplace counts). Canada has no comparable open province-of-birth series by census division here, so Canadian areas have no transplant mix.</p>
+<p><b>How many fans.</b> The map shows shares, which don't depend on how much an area cares about hockey. Totals do, so each person counts once in Canada and, in the U.S., from 0.15 far from any team up to 0.6 near one (an assumption: the NHL's U.S. audience is concentrated in its markets; Canada's is national). The shares come out of the model; the totals are only as good as that weight.</p>
+<p class="note">Canadian census-division populations are Statistics Canada's from 2006 on (via Wikipedia); before that each division keeps its 2006 share of its province, scaled by the province's census counts. Boundaries: Statistics Canada 2021 cartographic boundary file (Statistics Canada Open Licence). Not a survey: no poll covers fans at this level. The New York leans and Latino rooting habits tuned into the NFL model are left out here.</p></section>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vRat" hidden><div class="wrap">
+<div class="kpis" id="raKpi"></div>
+<div class="card" style="margin-top:14px"><h2>The Stanley Cup Final on U.S. television</h2><div class="fig" style="height:340px"><svg id="raSvg" role="img" aria-label="Stanley Cup Final average U.S. audience by year"></svg><div class="tip" id="raTip" hidden></div></div><p class="note">Average U.S. viewers per game (millions, bars) since 2006 and household rating (line) since 1995. Fox and ABC (1995–2004) are network games only; the cable games of those years have no published figures here.</p></div>
+<div class="card" style="margin-top:18px"><h2>Game by game</h2><div class="scroll"><table id="raGames"></table></div><p class="note">Viewers in millions (household rating). Highest of each game number in bold.</p></div>
+<div class="grid2e"><div class="card"><h2>Most-watched Final games in the U.S.</h2><div class="scroll"><table id="raTop"></table></div></div><div class="card"><h2>The Winter Classic</h2><div class="scroll"><table id="raWC"></table></div></div></div>
+<div class="card" style="margin-top:18px"><h2>In Canada</h2><div id="raCa"></div><p class="note">Canadian audiences as the Wikipedia article reports them (CBC and Sportsnet); no full yearly series is openly available.</p></div>
+<div class="card" style="margin-top:18px"><h2>Which teams' Finals drew</h2><div class="scroll"><table id="raTeams"></table></div><p class="note">Each Final's average U.S. viewers against the average of the Finals three years either side (2006 on), credited to both teams.</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vPO" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="poYear">Season</label><select id="poYear"><option value="">Every champion</option></select></div></div>
+<div id="poOne"></div>
+<div class="card" style="margin-top:18px" id="poChampsCard"><h2>Every champion</h2><p class="note" style="margin:0 0 8px">Stanley Cup winners from 1917–18 (before 1926–27 the NHL champion played the western leagues' for the Cup). Tap a heading to sort by the champion's Elo; tap a row for that season's playoffs.</p><div class="scroll tall"><table class="click" id="poChamps"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>Franchises</h2><div class="scroll tall"><table class="click" id="poFr"></table></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
+<div class="ectl"><div class="md"><label for="upTeam">Team</label><select id="upTeam"><option value="">All teams</option></select></div><div class="sm"><label for="upFrom">From</label><select id="upFrom"></select></div><div class="sm"><label for="upTo">To</label><select id="upTo"></select></div>
+<div><label>Games</label><div class="seg" id="upKind"><button data-v="all" aria-pressed="true">All</button><button data-v="po" aria-pressed="false">Playoffs</button><button data-v="series" aria-pressed="false">Playoff series</button></div></div></div>
+<div class="card" style="margin-top:14px"><h2 id="upH">The 100 biggest upsets</h2><div class="scroll tall"><table class="click" id="upTbl"></table></div></div>
+<div class="card" style="margin-top:18px"><h2>How often the underdog wins</h2><div class="fig" style="height:280px"><svg id="upSvg" role="img" aria-label="Share of games won by the Elo underdog by season"></svg></div><p class="note">Share of decided games won by the team with the lower pregame Elo chance, every season.</p></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>Game results 1917–2023: <a href="https://github.com/fivethirtyeight/data/tree/master/nhl-forecasts">FiveThirtyEight</a> (CC BY 4.0); from 2023–24 and team, coach, arena, draft and TV figures: Wikipedia (CC BY-SA 4.0); rivalry points: <a href="https://knowrivalry.com/league/nhl/">KnowRivalry</a> (CC BY-SA); county shapes and populations: U.S. Census Bureau via <a href="https://github.com/topojson/us-atlas">us-atlas</a>; census divisions: Statistics Canada (Statistics Canada Open Licence). Logos are the teams' trademarks, shown small for identification. Not affiliated with the NHL. <a href="https://github.com/zachzc3/nhl-cross-era-sim">Source and method</a> · <a href="https://zachzc3.github.io/">More sports sites</a></p>
+</div></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const J=f=>fetch(f+'?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let G,S,C,SR,T,M,NG;              // games (columns), seasons, champions, series, teams, meta, game count
+const TM={},SX={},TG={},YRS={};   // team by id; season row by id|year; game indices per team; seasons per team
+const pct=x=>(x*100).toFixed(x>.995||x<.005?1:0)+'%';
+const f1=x=>(x>0?'+':'')+x.toFixed(1), f2=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2);
+const SL=y=>`${y-1}–${y%100===0?y:String(y).slice(2)}`;              // 1984 -> 1983–84
+const recs=r=>`${r.w}–${r.l}${r.s<2006?'–'+r.t:''}${r.s>=2000?'–'+r.otl:''}`;
+const tname=(id,y)=>{const t=TM[id];if(!t)return id;for(const [a,b,n] of t.names)if(y>=a&&(b==null||y<=b))return n;return t.nm};
+const nick=n=>n.split(' ').pop();
+const lgsrc=(id,y)=>{const t=TM[id];if(!t||!t.cur)return'';return y==null||nick(tname(id,y))===nick(t.nm)?`logos/${id}.png`:''};
+const lg=(id,y)=>{const s=lgsrc(id,y);return s?`<img class="lg" src="${s}" alt="" loading="lazy">`:`<span class="sw" style="background:${TM[id]?.c1||'#888'}"></span>`};
+const tlink=(id,y)=>`<a class="lk" href="#season/${id}/${y}">${esc(tname(id,y))}</a>`;
+const D0=Date.UTC(1917,0,1);
+const gdate=i=>new Date(D0+G.d[i]*864e5);
+const dstr=i=>gdate(i).toISOString().slice(0,10);
+const dfmt=i=>gdate(i).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const gOT=i=>{const o=G.x[i]%10;return o===0?'':o===1?'OT':o===2?'SO':(o-2)+'OT'};
+const gNeu=i=>((G.x[i]/10|0)%10)===1;
+const gPO=i=>G.x[i]>=100;
+const gRound=i=>(G.x[i]/100|0)-1;
+const gH=i=>G.t[G.h[i]], gA=i=>G.t[G.a[i]];
+const pHome=i=>1/(1+Math.pow(10,-(G.eh[i]-G.ea[i]+(gNeu(i)?0:M.elo.HFA))/400));
+function seriesOf(s,id,r){return SR.find(x=>x.s===s&&x.r===r&&(x.a===id||x.b===id))}
+function finish(x){
+  if(!x)return'';
+  if(x.cup)return x.s<1927?'Won the Stanley Cup':'<span class="trophy">🏆</span> Won the Stanley Cup';
+  if(x.po==null)return x.s===2005?'':'Missed playoffs';
+  const sr=seriesOf(x.s,x.id,x.po);const rn=sr?sr.rn:'playoffs';
+  if(!x.pout){ // won its last series but no Cup: an NHL final before 1927
+    return x.s<1927?'NHL champion (lost Cup final)':'Won '+rn}
+  return `Lost ${rn} to ${esc(tname(x.popp,x.s))}`;
+}
+
+Promise.all(['games.json','seasons.json','champions.json','series.json','teams.json','meta.json'].map(J)).then(([g,s,c,sr,t,m])=>{
+  G=g;S=s;C=c;SR=sr;T=t;M=m;NG=G.s.length;
+  for(const x of T){TM[x.id]=x;x.nm=x.names[x.names.length-1][2]}
+  for(const r of S){SX[r.id+'|'+r.s]=r;(YRS[r.id]=YRS[r.id]||[]).push(r.s)}
+  for(let i=0;i<NG;i++){const h=G.t[G.h[i]],a=G.t[G.a[i]];(TG[h]=TG[h]||[]).push(i);(TG[a]=TG[a]||[]).push(i)}
+  init();
+}).catch(e=>{$('status').textContent='Could not load the data: '+e.message;console.error(e)});
+
+function teamOptions(sel,minSeasons=1){
+  const act=T.filter(t=>t.cur).sort((a,b)=>a.nm.localeCompare(b.nm)),old=T.filter(t=>!t.cur&&(YRS[t.id]||[]).length>=minSeasons).sort((a,b)=>a.nm.localeCompare(b.nm));
+  sel.insertAdjacentHTML('beforeend',`<optgroup label="Today's franchises">${act.map(t=>`<option value="${t.id}">${esc(t.nm)}</option>`).join('')}</optgroup><optgroup label="Gone">${old.map(t=>`<option value="${t.id}">${esc(t.nm)} (${t.first-1}–${t.last})</option>`).join('')}</optgroup>`);
+}
+function yearOptions(sel,id,keep){const ys=[...YRS[id]].reverse();sel.innerHTML=ys.map(y=>`<option value="${y}">${SL(y)}</option>`).join('');if(keep&&ys.includes(+keep))sel.value=keep}
+function seasonRange(a,b,from,to){const ys=[];for(let y=M.firstSeason;y<=M.lastSeason;y++)if(y!==2005)ys.push(y);for(const s of [a,b])s.innerHTML=ys.map(y=>`<option value="${y}">${SL(y)}</option>`).join('');a.value=from;b.value=to}
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of el.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)})}
+const segv=id=>$(id).querySelector('[aria-pressed=true]').dataset.v;
+function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset.v===v)}
+// sortable table: cols [[key,label,fmt(row),cls]], rows; click a th[data-k] to sort
+function sortTable(el,cols,rows,state,onRow){
+  const draw=()=>{const k=state.k,dir=state.d;const cmp=(a,b)=>{const x=a[k],y=b[k];if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*dir};
+    const rs=[...rows].sort(cmp);
+    el.innerHTML=`<thead><tr>${cols.map(c=>`<th class="${c[3]||''}" data-k="${c[0]}">${c[1]}${c[0]===k?(dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rs.slice(0,state.max||5000).map((r,i)=>`<tr data-i="${rows.indexOf(r)}">${cols.map(c=>`<td class="${c[3]||''}">${c[2]?c[2](r,i):esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody>`};
+  el.onclick=e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;state.d=state.k===k?-state.d:-1;state.k=k;draw();return}
+    const tr=e.target.closest('tr[data-i]');if(tr&&onRow)onRow(rows[+tr.dataset.i])};
+  draw();
+}
+
+/* ---------------- routing ---------------- */
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',coach:'vCoach',draft:'vDraft',arenas:'vArena',rivalries:'vRiv',schedules:'vSch',fanbase:'vFan',ratings:'vRat',playoffs:'vPO',upsets:'vUp'};
+const H1={sim:'Any team, any season, one sheet of ice',elo:'Elo by team, every game since 1917',team:'Team history',season:'One season, game by game',coach:'Head coaches',draft:'The draft',arenas:'Arenas and home ice',rivalries:'Rivalries',schedules:'Strength of schedule',fanbase:'Where the fans are',ratings:'TV ratings',playoffs:'Playoffs and the Stanley Cup',upsets:'Upsets'};
+const LEDE={sim:'Pick two NHL team-seasons from 1917–18 to today and play the game 10,000 times. Ratings are built from every game score since the league’s first night.',
+elo:'Up to three franchises, game by game, from their first season to the latest one.',
+team:'Every season a franchise has played, under every name and in every city it has had.',
+season:'Every game of one team-season, with the pregame Elo odds, and where it finished among the league.',
+coach:'Every head coach since 1917: record, playoff record, Stanley Cups and the strength of the teams he coached.',
+draft:'Every pick since the first amateur draft in 1963, mapped by the club each player came from, by nationality and league, and who made the Hall of Fame.',
+arenas:'Every home rink since 1917 on one map, and how much home ice has been worth: by arena, by team and season by season.',
+rivalries:'Every series between two franchises since 1917, and the rivalries fans feel most, from the KnowRivalry surveys: records, streaks, playoff series and every meeting.',
+schedules:'How hard every team’s schedule was, from its opponents’ Elo going into each game: by season, by team, the hardest and easiest since 1917, and the toughest roads to the Cup.',
+fanbase:'A model of every team’s fans in every U.S. county and Canadian census division, for any season since 1917: built from where each team plays and has played, how long it has been there, its home state or province, and its record and Cups over the decades.',
+ratings:'How many people watch the Stanley Cup Final: U.S. audiences game by game, the most-watched games since 1966, the Winter Classic, and what is known of Canada’s.',
+playoffs:'Every Stanley Cup champion, every playoff series since 1918, and how each franchise has done in the spring.',
+upsets:'The games and series Elo was surest about, and got wrong.'};
+const ROUTES={};
+function route(){
+  const parts=location.hash.slice(1).split('/').map(decodeURIComponent);let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
+  for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];document.title=(v==='sim'?'':H1[v]+' · ')+'Cross-Era NHL Simulator';
+  Promise.resolve(ROUTES[v](parts.slice(1))).catch(e=>{console.error(e)});
+}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+const SETUPS=[];
+function init(){
+  $('mK').textContent=`K = ${M.elo.K}`;$('mLL').textContent=`log loss ${M.logloss}`;$('mGd').textContent=M.gdPerElo.toFixed(4)+' goals';
+  $('thru').textContent=`Data runs through games of ${new Date(M.lastDate+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`;
+  for(const f of SETUPS)f();
+  addEventListener('hashchange',route);route();
+  addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim)},150)});
+}
+// a simple SVG line/bar chart frame: returns scales and axis markup
+function frame(svg,{x0,x1,y0,y1,pad=[14,14,28,44],yfmt=v=>v,xfmt=v=>v,xticks,yticks}){
+  const W=svg.clientWidth||svg.parentNode.clientWidth||600,H=svg.clientHeight||svg.parentNode.clientHeight||300;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const [pt,pr,pb,pl]=pad,X=v=>pl+(v-x0)/(x1-x0||1)*(W-pl-pr),Y=v=>H-pb-(v-y0)/(y1-y0||1)*(H-pt-pb);
+  const xt=xticks||ticks(x0,x1,8),yt=yticks||ticks(y0,y1,6);
+  const ax=`<g class="axis grid">${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${yfmt(v)}</text>`).join('')}</g><g class="axis">${xt.map(v=>`<text x="${X(v)}" y="${H-pb+18}" text-anchor="middle">${xfmt(v)}</text>`).join('')}</g>`;
+  return {W,H,X,Y,ax,pl,pr,pt,pb};
+}
+function ticks(a,b,n){const span=b-a||1,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),f=step0/mag,step=(f<1.5?1:f<3?2:f<7?5:10)*mag;const out=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-9;v+=step)out.push(+v.toFixed(10));return out}
+
+/* ---------------- head to head ---------------- */
+let lastSim=null,bestSel=null;
+const PRESETS=[['MTL',1977,'EDM',1984,'’77 Canadiens vs ’84 Oilers'],['DET',1952,'DET',2002,'Production Line vs the 2002 Wings'],['NYI',1982,'EDM',1988,'Islanders dynasty vs the Oilers'],['BOS',1972,'PIT',1992,'Orr’s Bruins vs Lemieux’s Penguins'],['MTL',1956,'TBL',2021,'Rocket Richard vs back-to-back Lightning'],['TOR',1967,'FLA',2025,'The last Leafs Cup vs the Panthers'],['DET',1996,'COL',1996,'Wings vs Avs, ’96'],['VEG',2018,'SEA',2023,'Year-one Knights vs year-two Kraken']];
+SETUPS.push(function setupSim(){
+  for(const s of [$('tA'),$('tB')])teamOptions(s);
+  $('tA').onchange=()=>{yearOptions($('yA'),$('tA').value,$('yA').value);simGo()};$('tB').onchange=()=>{yearOptions($('yB'),$('tB').value,$('yB').value);simGo()};
+  $('yA').onchange=$('yB').onchange=simGo;
+  seg('site',simGo);seg('model',()=>runSim());seg('era',()=>runSim());$('again').onclick=()=>runSim(true);
+  $('presets').innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}">${p[4]}</button>`).join('');
+  $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[b.dataset.i];go(`sim/${p[0]}-${p[1]}/${p[2]}-${p[3]}/${segv('site')}`)};
+  $('bestEra').onchange=drawBest;
+  $('best').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;bestSel=tr.dataset.k;for(const r of $('best').querySelectorAll('tr'))r.classList.toggle('sel',r===tr);const [id,y]=bestSel.split('|');$('selNote').textContent=`${SL(+y)} ${tname(id,+y)} picked`};
+  $('toA').onclick=()=>loadSlot('A');$('toB').onclick=()=>loadSlot('B');
+  drawBest();
+});
+function loadSlot(side){if(!bestSel)return;const [id,y]=bestSel.split('|');const o=parseSimHash();o[side]=[id,+y];go(`sim/${o.A.join('-')}/${o.B.join('-')}/${segv('site')}`);scrollTo({top:0,behavior:'smooth'})}
+function parseSimHash(){
+  const p=location.hash.slice(1).split('/');const pr=s=>{if(!s)return null;const i=s.lastIndexOf('-');const id=s.slice(0,i),y=+s.slice(i+1);return SX[id+'|'+y]?[id,y]:null};
+  return{A:pr(p[1])||['MTL',1977],B:pr(p[2])||['EDM',1984],site:['n','a','b'].includes(p[3])?p[3]:'n'};
+}
+ROUTES.sim=function(){
+  const o=parseSimHash();
+  $('tA').value=o.A[0];yearOptions($('yA'),o.A[0]);$('yA').value=o.A[1];
+  $('tB').value=o.B[0];yearOptions($('yB'),o.B[0]);$('yB').value=o.B[1];
+  setSeg('site',o.site);runSim();
+};
+function simGo(){go(`sim/${$('tA').value}-${$('yA').value}/${$('tB').value}-${$('yB').value}/${segv('site')}`)}
+function poisson(l,rnd){let L=Math.exp(-l),k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NOW_MU=3.05; // goals per team per game, recent seasons
+function lambdas(a,b,site,model,era){
+  const base=era==='now'?NOW_MU:(a.mu+b.mu)/2;
+  const hf=site==='a'?1:site==='b'?-1:0;
+  // Elo: expected goal difference from the Elo gap (home ice as 49 Elo)
+  const de=(a.e1-b.e1+hf*M.elo.HFA)*M.gdPerElo*base/3.0;
+  const eA=Math.max(.25,base+de/2),eB=Math.max(.25,base-de/2);
+  // goals: attack against the opponent's defence (as multiples of league average), home ice ~ 5% each way
+  const hm=Math.exp(.05*hf);
+  const pA=base*a.att*b.dfn*hm,pB=base*b.att*a.dfn/hm;
+  if(model==='elo')return[eA,eB];if(model==='pts')return[pA,pB];
+  return[Math.sqrt(eA*pA),Math.sqrt(eB*pB)];
+}
+function runSim(reroll){
+  const A=SX[$('tA').value+'|'+$('yA').value],B=SX[$('tB').value+'|'+$('yB').value];if(!A||!B)return;
+  const site=segv('site'),model=segv('model'),era=segv('era');
+  const [la,lb]=lambdas(A,B,site,model,era);
+  const rnd=mulberry(reroll?(Math.random()*1e9)|0:(A.s*7+B.s*13+A.id.charCodeAt(0)*31+B.id.charCodeAt(1)*17));
+  const N=10000,marg=new Map();let wa=0,ot=0,so=0,blow=0,ga=0,gb=0;
+  for(let n=0;n<N;n++){let x=poisson(la,rnd),y=poisson(lb,rnd);ga+=x;gb+=y;let m=x-y,kind='';
+    if(m===0){ot++;if(rnd()<.6){kind='OT';m=rnd()<la/(la+lb)?1:-1}else{so++;kind='SO';m=rnd()<.5+.15*(la-lb)/(la+lb)?1:-1}}
+    if(m>0)wa++;if(Math.abs(m)>=3)blow++;const k=m+(kind?'|'+kind:'');marg.set(k,(marg.get(k)||0)+1)}
+  lastSim={A,B,la,lb,marg,N};
+  $('status').hidden=true;$('board').hidden=false;$('detail').hidden=false;
+  const ca=TM[A.id].c1,cb=TM[B.id].c1===ca?TM[B.id].c2:TM[B.id].c1;
+  document.documentElement.style.setProperty('--a',ca);document.documentElement.style.setProperty('--b',cb);
+  for(const [s,x] of [['A',A],['B',B]]){$('yr'+s).textContent=SL(x.s);$('nm'+s).textContent=x.nm;$('rec'+s).textContent=`${recs(x)} · ${x.pts} pts · Elo ${x.e1}`;
+    $('co'+s).textContent=(x.co||[]).map(c=>c[1]).join(', ');const src=lgsrc(x.id,x.s);$('lg'+s).hidden=!src;if(src)$('lg'+s).src=src}
+  $('scA').textContent=(ga/N).toFixed(1);$('scB').textContent=(gb/N).toFixed(1);
+  const p=wa/N;$('barA').style.width=p*100+'%';$('barA').style.background=ca;$('barB').style.width=(1-p)*100+'%';$('barB').style.background=cb;
+  $('pA').textContent=pct(p);$('pB').textContent=pct(1-p);
+  $('fLine').textContent=`${la.toFixed(2)}–${lb.toFixed(2)}`;$('fOT').textContent=pct(ot/N);$('fSO').textContent=pct(so/N);$('fBlow').textContent=pct(blow/N);
+  drawHist(lastSim);drawTape(A,B);
+}
+function drawHist(s){
+  const svg=$('hsvg'),keys=[];for(let m=-7;m<=7;m++){if(m===0)continue;keys.push([m,'']);if(Math.abs(m)===1){keys.push([m,'OT']);keys.push([m,'SO'])}}
+  const order=[];for(let m=-7;m<=-2;m++)order.push([m,'']);order.push([-1,''],[-1,'OT'],[-1,'SO'],[1,'SO'],[1,'OT'],[1,'']);for(let m=2;m<=7;m++)order.push([m,'']);
+  const val=([m,k])=>{let v=0;for(const [key,c] of s.marg){const [mm,kk]=String(key).split('|');const mi=+mm;if((kk||'')!==k)continue;if(k){if(mi===m)v+=c}else if(m===7?mi>=7:m===-7?mi<=-7:mi===m)v+=c}return v/s.N};
+  const vs=order.map(val),mx=Math.max(...vs);
+  const f=frame(svg,{x0:0,x1:order.length,y0:0,y1:mx*1.1,yfmt:v=>Math.round(v*100)+'%',xticks:[]});
+  const bw=(f.X(1)-f.X(0))*.82,ca=TM[s.A.id].c1,cb=getComputedStyle(document.documentElement).getPropertyValue('--b');
+  svg.innerHTML=f.ax+order.map((o,i)=>{const x=f.X(i)+(f.X(1)-f.X(0))*.09,y=f.Y(vs[i]);const lab=o[1]?o[1]:(o[0]===7?'7+':o[0]===-7?'7+':Math.abs(o[0]));
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${f.Y(0)-y}" fill="${o[0]>0?ca:cb}" opacity="${o[1]?.65:1}" data-i="${i}"/><text x="${x+bw/2}" y="${f.H-f.pb+16}" text-anchor="middle" class="axis" style="font-size:11px;fill:var(--mute)">${lab}</text>`}).join('');
+  $('histNote').textContent=`Left: ${s.B.nm} (${SL(s.B.s)}) wins, by goals; right: ${s.A.nm} (${SL(s.A.s)}). OT and SO: won in overtime or a shootout.`;
+  svg.onmousemove=e=>{const r=e.target.closest('rect');const tip=$('histTip');if(!r){tip.hidden=true;return}const o=order[+r.dataset.i];
+    tip.hidden=false;tip.innerHTML=`${o[0]>0?esc(s.A.nm):esc(s.B.nm)} by ${o[1]?'1 in '+(o[1]==='OT'?'overtime':'a shootout'):Math.abs(o[0])+(Math.abs(o[0])===7?'+':'')}: ${pct(vs[+r.dataset.i])}`;
+    const b=svg.getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-200)+'px';tip.style.top=(e.clientY-b.top-30)+'px'};
+  svg.onmouseleave=()=>$('histTip').hidden=true;
+}
+function drawTape(A,B){
+  const off=x=>(x.att-1)*x.mu,def=x=>(1-x.dfn)*x.mu;
+  const rows=[['Record (W–L–T–OTL)',recs(A),recs(B)],['Points',`${A.pts} in ${A.gp}`,`${B.pts} in ${B.gp}`],['Goals for / game',(A.gf/A.gp).toFixed(2),(B.gf/B.gp).toFixed(2)],['Goals against / game',(A.ga/A.gp).toFixed(2),(B.ga/B.gp).toFixed(2)],
+    ['League goals / team-game',A.mu.toFixed(2),B.mu.toFixed(2)],['Attack',f2(off(A)),f2(off(B))],['Defence',f2(def(A)),f2(def(B))],['Elo (final)',A.e1,B.e1],['Elo peak',A.emax,B.emax],['Elo rank that season',A.rk,B.rk],
+    ['Coach',(A.co||[]).map(c=>c[1]).join(', '),(B.co||[]).map(c=>c[1]).join(', ')],['Captain',A.cap||'',B.cap||''],['Points leader',A.ptl||'',B.ptl||''],['Playoffs',finish(A),finish(B)]];
+  $('tape').innerHTML=`<thead><tr><th></th><th>${esc(SL(A.s)+' '+nick(A.nm))}</th><th>${esc(SL(B.s)+' '+nick(B.nm))}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td style="white-space:normal">${typeof r[1]==='string'&&r[0]!=='Playoffs'?esc(r[1]):r[1]}</td><td style="white-space:normal">${typeof r[2]==='string'&&r[0]!=='Playoffs'?esc(r[2]):r[2]}</td></tr>`).join('')}</tbody>`;
+}
+function drawBest(){
+  const [a,b]=$('bestEra').value.split('-').map(Number);
+  const rows=S.filter(x=>x.s>=a&&x.s<=b).sort((x,y)=>y.e1-x.e1).slice(0,50);
+  $('best').innerHTML=`<thead><tr><th>#</th><th class="l">Team-season</th><th>Record</th><th>Pts</th><th>GF–GA</th><th>Elo</th><th class="l">Playoffs</th></tr></thead><tbody>${rows.map((x,i)=>`<tr data-k="${x.id}|${x.s}"><td>${i+1}</td><td class="l">${lg(x.id,x.s)}${SL(x.s)} ${esc(x.nm)}</td><td>${recs(x)}</td><td>${x.pts}</td><td>${x.gf}–${x.ga}</td><td>${x.e1}</td><td class="l">${finish(x)}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- Elo by team ---------------- */
+const EL={ids:['MTL','TOR','BOS'],from:1918,to:2100};
+SETUPS.push(function setupElo(){
+  teamOptions($('eAdd'),2);seasonRange($('eFrom'),$('eTo'),M.firstSeason,M.lastSeason);
+  $('eAdd').onchange=()=>{const v=$('eAdd').value;$('eAdd').value='';if(!v||EL.ids.includes(v))return;const ids=[...EL.ids,v].slice(-3);go(`elo/${ids.join(',')}/${$('eFrom').value}-${$('eTo').value}`)};
+  $('eFrom').onchange=$('eTo').onchange=()=>go(`elo/${EL.ids.join(',')}/${$('eFrom').value}-${$('eTo').value}`);
+  $('eChips').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const ids=EL.ids.filter(x=>x!==b.dataset.id);go(`elo/${ids.join(',')}/${EL.from}-${EL.to}`)};
+});
+ROUTES.elo=function(p){
+  if(p[0]!=null){EL.ids=p[0].split(',').filter(x=>TM[x]).slice(0,3)}
+  if(p[1]){const [a,b]=p[1].split('-').map(Number);if(a)EL.from=a;if(b)EL.to=b}
+  EL.to=Math.min(EL.to,M.lastSeason);$('eFrom').value=EL.from;$('eTo').value=EL.to;
+  const cols=['var(--c1)','var(--c2)','var(--c3)'];
+  $('eChips').innerHTML=EL.ids.map((id,k)=>`<span class="chip"><i style="background:${cols[k]}"></i>${lg(id)}${esc(TM[id].nm)}<button data-id="${id}" aria-label="Remove">×</button></span>`).join('');
+  drawElo();
+};
+function drawElo(){
+  const svg=$('eSvg'),cols=['var(--c1)','var(--c2)','var(--c3)'];
+  const lines=EL.ids.map(id=>{const pts=[];for(const i of TG[id]||[]){const s=G.s[i];if(s<EL.from||s>EL.to)continue;const h=gH(i)===id;const post=(h?G.eh[i]+G.dh[i]:G.ea[i]-G.dh[i]);pts.push([G.d[i],post,i,s])}return {id,pts}});
+  const all=lines.flatMap(l=>l.pts);if(!all.length){svg.innerHTML='';return}
+  const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0]));let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));y0=Math.floor((y0-20)/50)*50;y1=Math.ceil((y1+20)/50)*50;
+  const yr=d=>new Date(D0+d*864e5).getUTCFullYear();
+  const xt=ticks(yr(x0),yr(x1),8).map(y=>(Date.UTC(y,0,1)-D0)/864e5);
+  const f=frame(svg,{x0,x1,y0,y1,xticks:xt,xfmt:d=>yr(d)});
+  let out=f.ax+`<line x1="${f.pl}" x2="${f.W-f.pr}" y1="${f.Y(1505)}" y2="${f.Y(1505)}" stroke="var(--mute)" stroke-dasharray="4 4"/>`;
+  const rows=[];
+  lines.forEach((l,k)=>{if(!l.pts.length)return;let d='',prevS=null;for(const p of l.pts){const gap=prevS!=null&&p[3]-prevS>1;d+=(d&&!gap?'L':'M')+f.X(p[0]).toFixed(1)+','+f.Y(p[1]).toFixed(1);prevS=p[3]}
+    out+=`<path d="${d}" fill="none" stroke="${cols[k]}" stroke-width="1.6"/>`;
+    const best=l.pts.reduce((a,b)=>b[1]>a[1]?b:a),worst=l.pts.reduce((a,b)=>b[1]<a[1]?b:a);
+    out+=`<text x="${f.X(best[0])}" y="${f.Y(best[1])-6}" text-anchor="middle" fill="${cols[k]}" font-size="14">★</text><text x="${f.X(worst[0])}" y="${f.Y(worst[1])+14}" text-anchor="middle" fill="${cols[k]}" font-size="12">▼</text>`;
+    const cups=S.filter(x=>x.id===l.id&&x.cup&&x.s>=EL.from&&x.s<=EL.to);
+    for(const c of cups){const last=[...l.pts].reverse().find(p=>p[3]===c.s);if(last)out+=`<text x="${f.X(last[0])}" y="${f.Y(last[1])-8}" text-anchor="middle" fill="${cols[k]}" font-size="11">◆</text>`}
+    rows.push([l.id,best,worst,cups.length,l.pts]);
+  });
+  svg.innerHTML=out;
+  const tip=$('eTip');
+  svg.onmousemove=e=>{const b=svg.getBoundingClientRect(),mx=(e.clientX-b.left)/b.width*f.W;let bd=1e9,bp=null,bl=null;
+    for(const l of lines)for(const p of l.pts){const d=Math.abs(f.X(p[0])-mx);if(d<bd){bd=d;bp=p;bl=l}}
+    if(!bp||bd>20){tip.hidden=true;return}const i=bp[2],h=gH(i)===bl.id,o=h?gA(i):gH(i),gf=h?G.hs[i]:G.as[i],ga=h?G.as[i]:G.hs[i];
+    tip.hidden=false;tip.innerHTML=`<b>${esc(tname(bl.id,G.s[i]))}</b><br>${dfmt(i)}${gPO(i)?' · playoffs':''}<br>${gf>ga?'W':gf<ga?'L':'T'} ${gf}–${ga}${gOT(i)?' '+gOT(i):''} ${h?'vs':'at'} ${esc(tname(o,G.s[i]))}<br>Elo ${Math.round(bp[1])}`;
+    tip.style.left=Math.min(e.clientX-b.left+14,b.width-220)+'px';tip.style.top=Math.max(0,e.clientY-b.top-70)+'px'};
+  svg.onmouseleave=()=>tip.hidden=true;
+  $('eTbl').innerHTML=`<thead><tr><th class="l">Franchise</th><th>Best Elo</th><th class="l">When</th><th>Worst Elo</th><th class="l">When</th><th>Cups</th></tr></thead><tbody>${rows.map(([id,b,w,c])=>`<tr><td class="l">${lg(id)}${esc(TM[id].nm)}</td><td>${Math.round(b[1])}</td><td class="l">${dfmt(b[2])} (${tlink(id,b[3])})</td><td>${Math.round(w[1])}</td><td class="l">${dfmt(w[2])} (${tlink(id,w[3])})</td><td>${c}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- team history ---------------- */
+SETUPS.push(function setupTeam(){teamOptions($('tmSel'));$('tmSel').onchange=()=>go('team/'+$('tmSel').value);
+  $('tmTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)go(`season/${$('tmSel').value}/${tr.dataset.s}`)}});
+ROUTES.team=function(p){
+  const id=TM[p[0]]?p[0]:'MTL';$('tmSel').value=id;const t=TM[id],rows=S.filter(x=>x.id===id);
+  const sum=k=>rows.reduce((a,x)=>a+(x[k]||0),0);
+  const cups=rows.filter(x=>x.cup),finals=SR.filter(x=>(x.a===id||x.b===id)&&x.r===x.nr&&x.s>=1927);
+  const sers=SR.filter(x=>(x.a===id||x.b===id)&&x.r>0),sw=sers.filter(x=>x.win===id).length;
+  const best=rows.reduce((a,b)=>b.e1>a.e1?b:a);
+  $('tmHead').innerHTML=`<div class="board"><div class="thead" style="border-color:${t.c1}">${lgsrc(id)?`<img class="blogo" src="${lgsrc(id)}" alt="">`:''}<div>${esc(t.nm)}<small>${t.names.map(n=>`${esc(n[2])} (${SL(n[0])}–${n[1]?SL(n[1]):'today'})`).join(' · ')}</small></div></div></div>`;
+  // the four WHA clubs admitted in 1979: their WHA years are not NHL games and are not counted here
+  const WHA={EDM:'Before 1979–80 the club played seven WHA seasons (1972–79), as the Alberta Oilers and then the Edmonton Oilers.',
+    UTA:'Before 1979–80 the club played seven WHA seasons (1972–79) as the Winnipeg Jets, winning the Avco Cup three times (1976, 1978, 1979).',
+    CAR:'Before 1979–80 the club played seven WHA seasons (1972–79) as the New England Whalers, winning the first Avco Cup (1973).',
+    COL:'Before 1979–80 the club played seven WHA seasons (1972–79) as the Quebec Nordiques, winning the 1977 Avco Cup.'};
+  if(WHA[id])$('tmHead').insertAdjacentHTML('beforeend',`<p class="note">${WHA[id]} Those seasons are not NHL games and are not counted on this site.</p>`);
+  $('tmKpi').innerHTML=[[`${sum('w')}–${sum('l')}–${sum('t')}–${sum('otl')}`,'Regular season (W–L–T–OTL)'],[`${sum('pw')}–${sum('pl')}`,'Playoff games'],[`${sw}–${sers.length-sw}`,'Playoff series'],[cups.length,'Stanley Cups'],[finals.length,'Finals since 1927'],[rows.length,'Seasons'],[`${best.e1}`,`Best final Elo (${SL(best.s)})`]].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const off=x=>(x.att-1)*x.mu,def=x=>(1-x.dfn)*x.mu;
+  $('tmTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Team</th><th>Record</th><th>Pts</th><th>GF</th><th>GA</th><th>Attack</th><th>Defence</th><th>Elo</th><th>Rank</th><th class="l">Coach</th><th class="l">Arena</th><th class="l">Playoffs</th></tr></thead><tbody>${[...rows].reverse().map(x=>`<tr data-s="${x.s}" class="${x.cup?'sel':''}"><td class="l">${SL(x.s)}</td><td class="l">${esc(x.nm)}</td><td>${recs(x)}</td><td>${x.pts}</td><td>${x.gf}</td><td>${x.ga}</td><td>${f2(off(x))}</td><td>${f2(def(x))}</td><td>${x.e1}</td><td>${x.rk}</td><td class="l">${esc((x.co||[]).map(c=>c[1]).join(', '))}</td><td class="l">${esc(x.arn||'')}</td><td class="l">${finish(x)}</td></tr>`).join('')}</tbody>`;
+};
+
+/* ---------------- season ---------------- */
+SETUPS.push(function setupSeason(){teamOptions($('snTeam'));
+  $('snTeam').onchange=()=>{yearOptions($('snYear'),$('snTeam').value,$('snYear').value);go(`season/${$('snTeam').value}/${$('snYear').value}`)};
+  $('snYear').onchange=()=>go(`season/${$('snTeam').value}/${$('snYear').value}`);
+  $('snLeague').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go(`season/${tr.dataset.id}/${$('snYear').value}`)}});
+ROUTES.season=function(p){
+  const id=TM[p[0]]?p[0]:'MTL';$('snTeam').value=id;yearOptions($('snYear'),id);const y=YRS[id].includes(+p[1])?+p[1]:YRS[id][YRS[id].length-1];$('snYear').value=y;
+  const x=SX[id+'|'+y],t=TM[id];
+  $('snHead').innerHTML=`<div class="board" style="margin-top:16px"><div class="thead" style="border-color:${t.c1}">${lgsrc(id,y)?`<img class="blogo" src="${lgsrc(id,y)}" alt="">`:''}<div>${SL(y)} ${esc(x.nm)}<small>${recs(x)} · ${x.pts} points · ${x.gf}–${x.ga} goals · Elo ${x.e0} → ${x.e1} (rank ${x.rk}) · ${finish(x)}${x.co?' · Coach: '+(x.co||[]).map(c=>`<a class="lk" href="#coach/${encodeURIComponent(c[0])}">${esc(c[1])}</a>`).join(', '):''}${x.cap?' · Captain: '+esc(x.cap):''}${x.arn?' · '+esc(x.arn):''}</small></div></div></div>`;
+  const gi=(TG[id]||[]).filter(i=>G.s[i]===y);
+  $('snGames').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Score</th><th>Win %</th><th>Elo ±</th></tr></thead><tbody>${gi.map(i=>{const h=gH(i)===id,o=h?gA(i):gH(i),gf=h?G.hs[i]:G.as[i],ga=h?G.as[i]:G.hs[i],ph=pHome(i),pw=h?ph:1-ph,dl=h?G.dh[i]:-G.dh[i];
+    const r=gf>ga?'W':gf<ga?'L':'T';const sr=gPO(i)?SR.find(z=>z.s===y&&z.r===gRound(i)&&(z.a===id||z.b===id)):null;
+    return `<tr class="${gPO(i)?'po':''}"><td class="l">${dfmt(i)}${gPO(i)?` <span class="pill">${esc(sr?sr.rn:'Playoffs')}</span>`:''}</td><td class="l">${gNeu(i)?'vs ':h?'':'at '}${lg(o,y)}<a class="lk" href="#season/${o}/${y}">${esc(tname(o,y))}</a></td><td class="${r==='W'?'w':r==='L'?'lo':''}">${r} ${gf}–${ga}${gOT(i)?' '+gOT(i):''}</td><td>${pct(pw)}</td><td>${f1(dl)}</td></tr>`}).join('')}</tbody>`;
+  const lgr=S.filter(z=>z.s===y).sort((a,b)=>b.e1-a.e1);
+  $('snLeague').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Record</th><th>Pts</th><th>Elo</th><th class="l">Playoffs</th></tr></thead><tbody>${lgr.map((z,i)=>`<tr data-id="${z.id}" class="${z.id===id?'sel':''}"><td>${i+1}</td><td class="l">${lg(z.id,y)}${esc(z.nm)}</td><td>${recs(z)}</td><td>${z.pts}</td><td>${z.e1}</td><td class="l">${finish(z)}</td></tr>`).join('')}</tbody>`;
+};
+</script>
+<script>
+'use strict';
+const LIB={};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s)})}
+function libs(){return LIB.p||(LIB.p=Promise.all([window.d3?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js')]).then(()=>window.topojson?0:loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js')))}
+const lazy={};const once=(k,f)=>lazy[k]||(lazy[k]=f());
+
+/* North America base map (U.S. states from the county topology, Canadian census divisions), shared by the arena map */
+const NA={};
+function naProj(W,H){return d3.geoConicConformal().parallels([42,58]).rotate([96,0]).fitExtent([[10,10],[W-10,H-10]],{type:'MultiPoint',coordinates:[[-125,24.5],[-66,24.5],[-123,52],[-60,50],[-95,56]]})}
+function naBase(W,H){return once('na'+W+'x'+H,()=>Promise.all([libs(),J('counties.json'),J('canada.json')]).then(([_,us,ca])=>{
+  NA.us=us;NA.ca=ca;const proj=naProj(W,H),pth=d3.geoPath(proj);
+  const st=topojson.feature(us,us.objects.states).features.filter(f=>f.id!=='15'&&f.id!=='02');
+  const prov={};for(const f of ca.features){(prov[f.properties.pr]=prov[f.properties.pr]||[]).push(f)}
+  const svg=st.map(f=>`<path d="${pth(f)}" fill="var(--bg)" stroke="var(--line)" stroke-width=".7"/>`).join('')+ca.features.map(f=>`<path d="${pth(f)||''}" fill="var(--bg)" stroke="var(--line)" stroke-width=".35"/>`).join('');
+  return {proj,svg}}))}
+
+/* ---------------- coaches ---------------- */
+let CO=null;
+SETUPS.push(function setupCoach(){$('coSel').onchange=()=>go('coach/'+encodeURIComponent($('coSel').value))});
+ROUTES.coach=async function(p){
+  CO=CO||await J('coaches.json').then(cs=>{for(const c of cs){let w=0,l=0,t=0,pw=0,pl=0,cups=0,el=0,n=0,part=0;const tm={};
+      for(const s of c.seasons){if(s.rec){w+=s.rec[0];l+=s.rec[1];t+=s.rec[2]}if(s.part)part++;if(s.po){pw+=s.po[0];pl+=s.po[1]}cups+=s.cup;el+=s.elo;n++;tm[s.t]=(tm[s.t]||0)+1}
+      Object.assign(c,{w,l,t,pw,pl,cups,elo:Math.round(el/n),n,part,pct:(w+l+t)?(w+t/2)/(w+l+t):null,first:c.seasons[0].s,last:c.seasons[c.seasons.length-1].s,teams:Object.keys(tm).sort((a,b)=>tm[b]-tm[a])})}
+    $('coSel').innerHTML=`<option value="">All coaches</option>`+[...cs].sort((a,b)=>a.name.split(' ').pop().localeCompare(b.name.split(' ').pop())).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${c.first-1}–${c.last})</option>`).join('');
+    sortTable($('coAll'),[['name','Coach',c=>`${esc(c.name)}${c.part?' *':''}`,'l'],['teams','Teams',c=>c.teams.map(t=>lg(t)).join(''),'l'],['first','From',c=>SL(c.first)],['n','Seasons'],['w','W'],['l','L'],['t','T/OTL'],['pct','Pct',c=>c.pct==null?'':c.pct.toFixed(3)],['pw','Playoff W'],['pl','Playoff L'],['cups','Cups'],['elo','Avg Elo']],cs,{k:'n',d:-1},c=>go('coach/'+encodeURIComponent(c.id)));
+    return cs});
+  const c=CO.find(x=>x.id===p[0]);$('coSel').value=c?c.id:'';$('coSeasonsCard').hidden=!c;
+  if(!c){$('coHead').innerHTML='';return}
+  $('coHead').innerHTML=`<div class="board" style="margin-top:16px"><div class="thead" style="border-color:${TM[c.teams[0]].c1}"><div>${esc(c.name)}<small>${SL(c.first)} to ${SL(c.last)} · ${c.teams.map(t=>esc(TM[t].nm)).join(', ')} · <a class="lk" href="https://en.wikipedia.org/wiki/${encodeURIComponent(c.id.replace(/ /g,'_'))}">Wikipedia</a></small></div></div></div>
+  <div class="kpis">${[[`${c.w}–${c.l}–${c.t}`,'Regular season (W–L–T/OTL)'+(c.part?' *':'')],[c.pct==null?'–':c.pct.toFixed(3),'Points %'],[`${c.pw}–${c.pl}`,'Playoff games'],[c.cups,'Stanley Cups'],[c.n,'Seasons'],[c.elo,'Teams’ average final Elo']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>`;
+  $('coSeasons').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Team</th><th>Record</th><th>Playoffs</th><th>Elo</th><th class="l">Finish</th></tr></thead><tbody>${c.seasons.map(s=>`<tr data-k="${s.t}/${s.s}"><td class="l">${SL(s.s)}</td><td class="l">${lg(s.t,s.s)}${esc(s.nm)}</td><td>${s.rec?s.rec.join('–'):'part'}${s.part?' *':''}</td><td>${s.po?s.po.join('–'):''}</td><td>${s.elo}</td><td class="l">${s.fin?finish(SX[s.t+'|'+s.s]):'(left mid-season)'}</td></tr>`).join('')}</tbody>`;
+  $('coSeasons').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+};
+
+/* ---------------- draft ---------------- */
+const DR={};
+SETUPS.push(function setupDraft(){
+  teamOptions($('drTeam'));const ys=[];for(let y=1963;y<=M.lastSeason;y++)ys.push(y);
+  for(const s of [$('drFrom'),$('drTo')])s.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');$('drFrom').value=1963;$('drTo').value=M.lastSeason-1;
+  for(const id of ['drTeam','drFrom','drTo','drRound','drPos','drNat'])$(id).onchange=()=>{DR.club=null;drawDraft()};
+  seg('drHof',()=>drawDraft());
+});
+ROUTES.draft=async function(p){
+  if(!DR.d){$('drKpi').innerHTML='<p class="note">Loading the draft…</p>';
+    const [d,w]=await Promise.all([J('draft.json'),libs().then(()=>fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r=>r.json()))]);DR.d=d;DR.w=w;
+    const nats={};for(const r of d.p)if(r[5])nats[r[5]]=(nats[r[5]]||0)+1;
+    $('drNat').insertAdjacentHTML('beforeend',Object.entries(nats).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<option>${esc(n)}</option>`).join(''));
+    DR.proj=d3.geoAzimuthalEqualArea().rotate([45,-55]).fitExtent([[10,10],[965,510]],{type:'MultiPoint',coordinates:[[-125,32],[-60,40],[30,60],[-100,60],[20,45]]});
+    const pth=d3.geoPath(DR.proj);DR.base=topojson.feature(w,w.objects.countries).features.map(f=>`<path d="${pth(f)||''}" fill="var(--bg)" stroke="var(--line)" stroke-width=".7"/>`).join('');
+    DR.xy=d.c.map(c=>c[1]==null?null:DR.proj([c[2],c[1]]));
+    $('drMap').onclick=e=>{const c=e.target.closest('circle[data-c]');DR.club=c?+c.dataset.c:null;drawDraft()};
+    $('drMap').onmousemove=e=>{const c=e.target.closest('circle[data-c]'),tip=$('drTip');if(!c){tip.hidden=true;return}const k=+c.dataset.c;tip.hidden=false;tip.innerHTML=`<b>${esc(DR.d.c[k][0])}</b><br>${c.dataset.n} picks${+c.dataset.h?`, ${c.dataset.h} Hall of Famers`:''}`;const b=$('drMap').getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-200)+'px';tip.style.top=(e.clientY-b.top-40)+'px'};
+    $('drMap').onmouseleave=()=>$('drTip').hidden=true}
+  if(p[0]&&TM[p[0]])$('drTeam').value=p[0];
+  drawDraft();
+};
+function drawDraft(){
+  const d=DR.d;if(!d)return;const team=$('drTeam').value,a=+$('drFrom').value,b=+$('drTo').value,rd=$('drRound').value,pos=$('drPos').value,nat=$('drNat').value,hof=segv('drHof')==='hof';
+  const [r0,r1]=rd?(rd.includes('-')?rd.split('-').map(Number):[+rd,+rd]):[0,99];
+  const rows=d.p.filter(r=>r[0]>=a&&r[0]<=b&&(!team||r[6]===team)&&r[1]>=r0&&r[1]<=r1&&(!pos||r[4]===pos)&&(!nat||r[5]===nat)&&(!hof||r[9]));
+  const byClub=new Map();for(const r of rows){const o=byClub.get(r[7])||{n:0,h:0};o.n++;o.h+=r[9];byClub.set(r[7],o)}
+  const placed=rows.filter(r=>DR.xy[r[7]]).length;
+  $('drKpi').innerHTML=[[rows.length,'Picks'],[rows.filter(r=>r[9]).length,'Hall of Famers'],[new Set(rows.map(r=>r[7])).size,'Clubs'],[new Set(rows.map(r=>r[5])).size,'Nationalities']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  $('drUnplaced').textContent=`${rows.length-placed} of these picks came from clubs with no location on Wikipedia and are not on the map.`;
+  const mx=Math.max(1,...[...byClub.values()].map(o=>o.n));
+  $('drMap').innerHTML=DR.base+[...byClub.entries()].filter(([k])=>DR.xy[k]).sort((x,y)=>y[1].n-x[1].n).map(([k,o])=>{const [x,y]=DR.xy[k];const r=1.5+9*Math.sqrt(o.n/mx);return `<circle data-c="${k}" data-n="${o.n}" data-h="${o.h}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${team?TM[team].c1:'var(--acc)'}" fill-opacity=".55" stroke="${o.h?'#c9a227':DR.club===k?'var(--ink)':'none'}" stroke-width="${o.h?2:1.5}"/>`}).join('');
+  const tally=(i,el)=>{const m={};for(const r of rows){const k=r[i]||'(not given)';const o=m[k]||(m[k]={n:0,h:0,f:0});o.n++;o.h+=r[9];if(r[1]===1)o.f++}
+    el.innerHTML=`<thead><tr><th class="l">${i===5?'Nationality':'League'}</th><th>Picks</th><th>1st round</th><th>Hall of Fame</th></tr></thead><tbody>${Object.entries(m).sort((x,y)=>y[1].n-x[1].n).slice(0,60).map(([k,o])=>`<tr><td class="l">${esc(k)}</td><td>${o.n}</td><td>${o.f}</td><td>${o.h}</td></tr>`).join('')}</tbody>`};
+  tally(5,$('drNats'));tally(8,$('drLeagues'));
+  const list=(DR.club!=null?rows.filter(r=>r[7]===DR.club):rows).slice().sort((x,y)=>x[0]-y[0]||x[2]-y[2]);
+  $('drListH').textContent=DR.club!=null?`Picks from ${d.c[DR.club][0]}`:`Picks${list.length>600?' (first 600 shown; narrow the filters)':''}`;
+  $('drList').innerHTML=`<thead><tr><th class="l">Draft</th><th>Round</th><th>Pick</th><th class="l">Player</th><th>Pos</th><th class="l">Nationality</th><th class="l">Team</th><th class="l">From</th></tr></thead><tbody>${list.slice(0,600).map(r=>`<tr><td class="l">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="l">${esc(r[3])}${r[9]?' <span class="trophy" title="Hockey Hall of Fame">★</span>':''}</td><td>${r[4]}</td><td class="l">${esc(r[5])}</td><td class="l">${lg(r[6])}${esc(tname(r[6],r[0]+1))}</td><td class="l">${esc(d.c[r[7]][0])}${r[8]?' ('+esc(r[8])+')':''}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- arenas ---------------- */
+const AR={};
+SETUPS.push(function setupArena(){teamOptions($('arTeam'));seasonRange($('arFrom'),$('arTo'),M.firstSeason,M.lastSeason);
+  for(const id of ['arTeam','arFrom','arTo'])$(id).onchange=()=>{AR.sel=null;drawArenas()}});
+ROUTES.arenas=async function(p){
+  if(!AR.d){const [d,base]=await Promise.all([J('arenas.json'),naBase(975,560)]);AR.d=d;AR.base=base;
+    for(const a of d.a){a.main=Object.entries(a.ten).sort((x,y)=>y[1][2]-x[1][2])[0][0]}
+    $('arMap').onclick=e=>{const c=e.target.closest('[data-a]');if(c)go('arenas/'+encodeURIComponent(AR.d.a[+c.dataset.a].id))};
+    $('arMap').onmousemove=e=>{const c=e.target.closest('[data-a]'),tip=$('arTip');if(!c){tip.hidden=true;return}const a=AR.d.a[+c.dataset.a];tip.hidden=false;tip.innerHTML=`<b>${esc(a.names[a.names.length-1])}</b><br>${Object.entries(a.ten).map(([t,v])=>`${esc(tname(t,v[1]))} ${SL(v[0])}–${SL(v[1])}`).join('<br>')}`;const b=$('arMap').getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-230)+'px';tip.style.top=(e.clientY-b.top-50)+'px'};
+    $('arMap').onmouseleave=()=>$('arTip').hidden=true;
+    drawHfa()}
+  AR.sel=p[0]?AR.d.a.findIndex(a=>a.id===p[0]):null;if(AR.sel<0)AR.sel=null;
+  if(p[0]&&TM[p[0]]){$('arTeam').value=p[0];AR.sel=null}
+  drawArenas();
+};
+function drawArenas(){
+  const d=AR.d,team=$('arTeam').value,a0=+$('arFrom').value,a1=+$('arTo').value,proj=AR.base.proj;
+  const ok=a=>(!team||a.ten[team])&&a.last>=a0&&a.first<=a1;
+  const list=d.a.map((a,i)=>[a,i]).filter(([a])=>ok(a));
+  const mx=Math.max(...d.a.map(a=>a.g));
+  $('arMap').innerHTML=AR.base.svg+list.sort((x,y)=>y[0].g-x[0].g).map(([a,i])=>{const xy=proj([a.lon,a.lat]);if(!xy)return'';const r=3+10*Math.sqrt(a.g/mx),gone=a.last<M.lastSeason;
+    return `<circle data-a="${i}" cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${TM[a.main].c1}" fill-opacity="${gone?.3:.8}" stroke="${AR.sel===i?'var(--ink)':'#fff'}" stroke-width="${AR.sel===i?2.5:.8}"/>`}).join('');
+  const rows=list.map(([a])=>({id:a.id,name:a.names[a.names.length-1],a,tenants:Object.keys(a.ten).length,first:a.first,last:a.last,cap:a.cap,g:a.g,pct:a.g?(a.w+a.t/2)/a.g:null,edge:a.edge,opened:a.opened}));
+  sortTable($('arTbl'),[['name','Arena',r=>`${esc(r.name)}${r.a.names.length>1?`<br><small class="note">${esc(r.a.names.slice(0,-1).join(', '))}</small>`:''}`,'l'],['tenants','Teams',r=>Object.keys(r.a.ten).map(t=>lg(t,r.a.ten[t][1])).join(''),'l'],['first','First NHL season',r=>SL(r.first)],['last','Last',r=>r.last>=M.lastSeason?'today':SL(r.last)],['opened','Opened'],['cap','Capacity',r=>r.cap?r.cap.toLocaleString():''],['g','Home games'],['pct','Home pts %',r=>r.pct==null?'':r.pct.toFixed(3)],['edge','Home edge',r=>r.edge==null?'':f2(r.edge)]],rows,{k:'g',d:-1},r=>go('arenas/'+encodeURIComponent(r.id)));
+  const a=AR.sel!=null?d.a[AR.sel]:null;
+  $('arOne').innerHTML=a?`<div class="card" style="margin-top:18px"><h2>${esc(a.names[a.names.length-1])}</h2><p>${esc(a.loc)}${a.opened?` · opened ${a.opened}`:''}${a.closed?` · closed ${a.closed}`:''}${a.cap?` · hockey capacity ${a.cap.toLocaleString()}`:''}${a.names.length>1?` · also ${esc(a.names.slice(0,-1).join(', '))}`:''}</p>
+    <table><thead><tr><th class="l">Team</th><th>Seasons</th><th class="l">Years</th></tr></thead><tbody>${Object.entries(a.ten).map(([t,v])=>`<tr><td class="l">${lg(t,v[1])}${esc(tname(t,v[1]))}</td><td>${v[2]}</td><td class="l">${SL(v[0])} to ${SL(v[1])}</td></tr>`).join('')}</tbody></table>
+    <p class="note">${a.g} home games: ${a.w}–${a.l}–${a.t} · home edge ${a.edge==null?'–':f2(a.edge)} goals a game. <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.id.replace(/ /g,'_'))}">Wikipedia</a></p></div>`:'';
+}
+function drawHfa(){
+  const by={};for(let i=0;i<NG;i++){if(gPO(i)||gNeu(i))continue;const s=G.s[i];const o=by[s]||(by[s]={n:0,v:0});o.n++;o.v+=G.hs[i]-G.as[i]-(G.eh[i]-G.ea[i])*M.gdPerElo}
+  const pts=Object.entries(by).map(([s,o])=>[+s,o.v/o.n]);const svg=$('arHfa');
+  const f=frame(svg,{x0:M.firstSeason,x1:M.lastSeason,y0:-.2,y1:Math.max(1.2,...pts.map(p=>p[1])),yfmt:v=>v.toFixed(1)});
+  svg.innerHTML=f.ax+`<line x1="${f.pl}" x2="${f.W-f.pr}" y1="${f.Y(0)}" y2="${f.Y(0)}" stroke="var(--mute)"/>`+`<path d="${pts.map((p,i)=>(i?'L':'M')+f.X(p[0]).toFixed(1)+','+f.Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2"/>`+pts.map(p=>`<circle cx="${f.X(p[0])}" cy="${f.Y(p[1])}" r="2.2" fill="var(--acc)"><title>${SL(p[0])}: ${f2(p[1])}</title></circle>`).join('');
+}
+
+/* ---------------- rivalries ---------------- */
+const RV={};
+SETUPS.push(function setupRiv(){teamOptions($('rvA'));$('rvA').insertAdjacentHTML('afterbegin','<option value="">All teams</option>');teamOptions($('rvB'));
+  $('rvA').onchange=()=>go('rivalries/'+($('rvA').value||''));$('rvB').onchange=()=>go(`rivalries/${$('rvA').value}-${$('rvB').value}`);seg('rvSort',()=>drawRivList())});
+function h2h(a,b){
+  const out={g:0,w:0,l:0,t:0,gf:0,ga:0,pw:0,pl:0,games:[],ser:[]};
+  for(const i of TG[a]||[]){const h=gH(i),o=h===a?gA(i):h;if(o!==b)continue;const gf=h===a?G.hs[i]:G.as[i],ga=h===a?G.as[i]:G.hs[i];out.g++;out.gf+=gf;out.ga+=ga;
+    if(gf>ga){out.w++;if(gPO(i))out.pw++}else if(gf<ga){out.l++;if(gPO(i))out.pl++}else out.t++;out.games.push(i)}
+  out.ser=SR.filter(x=>x.r>0&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a)));return out;
+}
+ROUTES.rivalries=async function(p){
+  RV.k=RV.k||await J('rivalries.json');
+  const [a,b]=(p[0]||'').split('-');$('rvA').value=TM[a]?a:'';
+  const opp=new Set();if(TM[a])for(const i of TG[a])opp.add(gH(i)===a?gA(i):gH(i));
+  $('rvB').innerHTML='<option value="">Their rivals…</option>'+[...opp].sort((x,y)=>TM[x].nm.localeCompare(TM[y].nm)).map(t=>`<option value="${t}">${esc(TM[t].nm)}</option>`).join('');$('rvB').value=TM[b]?b:'';
+  RV.a=TM[a]?a:'';drawRivList();
+  if(!TM[a]||!TM[b]){$('rvOne').innerHTML='';return}
+  const r=h2h(a,b),kr=RV.k.find(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));
+  const ptsA=kr?(kr[0]===a?kr[2]:kr[3]):null,ptsB=kr?(kr[0]===a?kr[3]:kr[2]):null;
+  // series lead game by game, streaks
+  let lead=0,pts=[],cur=0,curT='',best={[a]:0,[b]:0};for(const i of r.games){const h=gH(i),gf=h===a?G.hs[i]:G.as[i],ga=h===a?G.as[i]:G.hs[i];const w=gf>ga?a:gf<ga?b:'';lead+=w===a?1:w===b?-1:0;pts.push([G.d[i],lead,i]);
+    if(w&&w===curT)cur++;else{cur=w?1:0;curT=w}if(w&&cur>best[w])best[w]=cur}
+  const sw=r.ser.filter(x=>x.win===a).length;
+  const dec={};for(const i of r.games){const dd=Math.floor(G.s[i]/10)*10;const o=dec[dd]||(dec[dd]={w:0,l:0,t:0});const h=gH(i),gf=h===a?G.hs[i]:G.as[i],ga=h===a?G.as[i]:G.hs[i];if(gf>ga)o.w++;else if(gf<ga)o.l++;else o.t++}
+  $('rvOne').innerHTML=`<div class="board" style="margin-top:16px"><div class="teams"><div class="tm a" style="--a:${TM[a].c1}"><div class="tid">${lgsrc(a)?`<img class="blogo" src="${lgsrc(a)}" alt="">`:''}<div><div class="nm">${esc(TM[a].nm)}</div><div class="rec">${ptsA!=null?`Fans give the ${esc(nick(TM[b].nm))} ${ptsA} rivalry points`:''}</div></div></div><div class="sc">${r.w}</div></div>
+  <div class="tm b" style="--b:${TM[b].c1===TM[a].c1?TM[b].c2:TM[b].c1}"><div class="tid">${lgsrc(b)?`<img class="blogo" src="${lgsrc(b)}" alt="">`:''}<div><div class="nm">${esc(TM[b].nm)}</div><div class="rec">${ptsB!=null?`Fans give the ${esc(nick(TM[a].nm))} ${ptsB} rivalry points`:''}</div></div></div><div class="sc">${r.l}</div></div></div>
+  <div class="facts"><div><b>${r.t}</b><span>Ties</span></div><div><b>${r.gf}–${r.ga}</b><span>Goals</span></div><div><b>${sw}–${r.ser.length-sw}</b><span>Playoff series (${r.pw}–${r.pl} in games)</span></div><div><b>${best[a]} / ${best[b]}</b><span>Longest winning streaks</span></div></div></div>
+  <div class="grid2"><div class="card"><h2>The series lead, game by game</h2><div class="fig" style="height:260px"><svg id="rvSvg"></svg></div><p class="note">Above the line: ${esc(TM[a].nm)} ahead.</p></div>
+  <div class="card"><h2>By decade</h2><table><thead><tr><th class="l">Decade</th><th>${esc(nick(TM[a].nm))}</th><th>${esc(nick(TM[b].nm))}</th><th>Ties</th></tr></thead><tbody>${Object.entries(dec).map(([d,o])=>`<tr><td class="l">${d}s</td><td>${o.w}</td><td>${o.l}</td><td>${o.t}</td></tr>`).join('')}</tbody></table>
+  <h3>Playoff series</h3><table><tbody>${r.ser.map(x=>`<tr><td class="l">${SL(x.s)} ${esc(x.rn)}</td><td class="l">${esc(tname(x.win,x.s))} won ${Math.max(x.wa,x.wb)}–${Math.min(x.wa,x.wb)}${x.t?` (${x.t} tied)`:''}</td></tr>`).join('')||'<tr><td class="l">None</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-top:18px"><h2>Every meeting</h2><div class="scroll tall"><table><thead><tr><th class="l">Date</th><th class="l">Where</th><th>Score</th><th>${esc(nick(TM[a].nm))} win %</th></tr></thead><tbody>${[...r.games].reverse().map(i=>{const h=gH(i),gf=h===a?G.hs[i]:G.as[i],ga=h===a?G.as[i]:G.hs[i],p=h===a?pHome(i):1-pHome(i);return `<tr class="${gPO(i)?'po':''}"><td class="l">${dfmt(i)}${gPO(i)?' <span class="pill">playoffs</span>':''}</td><td class="l">${gNeu(i)?'neutral':h===a?'home':'away'}</td><td class="${gf>ga?'w':gf<ga?'lo':''}">${gf}–${ga}${gOT(i)?' '+gOT(i):''}</td><td>${pct(p)}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  const svg=$('rvSvg');if(pts.length){const ys=pts.map(q=>q[1]);const f=frame(svg,{x0:pts[0][0],x1:pts[pts.length-1][0],y0:Math.min(0,...ys),y1:Math.max(0,...ys),xticks:ticks(G.s[pts[0][2]],G.s[pts[pts.length-1][2]],6).map(y=>(Date.UTC(y,0,1)-D0)/864e5),xfmt:d=>new Date(D0+d*864e5).getUTCFullYear()});
+    svg.innerHTML=f.ax+`<line x1="${f.pl}" x2="${f.W-f.pr}" y1="${f.Y(0)}" y2="${f.Y(0)}" stroke="var(--mute)"/><path d="${pts.map((q,i)=>(i?'L':'M')+f.X(q[0]).toFixed(1)+','+f.Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2"/>`}
+};
+function drawRivList(){
+  const sort=segv('rvSort'),a=RV.a;let rows;
+  if(sort==='pts'){rows=RV.k.filter(x=>!a||x[0]===a||x[1]===a).map(x=>{const r=h2h(x[0],x[1]);return{a:x[0],b:x[1],pa:x[2],pb:x[3],tot:x[2]+x[3],...r}})}
+  else{const pairs=new Map();for(let i=0;i<NG;i++){const h=gH(i),v=gA(i);if(a&&h!==a&&v!==a)continue;const k=h<v?h+'-'+v:v+'-'+h;pairs.set(k,(pairs.get(k)||0)+1)}
+    rows=[...pairs.entries()].filter(([k,n])=>n>=20).map(([k])=>{const [x,y]=k.split('-');const kr=RV.k.find(z=>(z[0]===x&&z[1]===y)||(z[0]===y&&z[1]===x));const r=h2h(x,y);return{a:x,b:y,pa:kr?(kr[0]===x?kr[2]:kr[3]):null,pb:kr?(kr[0]===x?kr[3]:kr[2]):null,tot:kr?kr[2]+kr[3]:null,...r}});
+    rows.sort(sort==='g'?(p,q)=>q.g-p.g:(p,q)=>Math.abs(p.w-p.l)/p.g-Math.abs(q.w-q.l)/q.g||q.g-p.g);rows=rows.slice(0,100)}
+  $('rvListH').textContent=sort==='pts'?'The rivalries fans feel most':sort==='g'?'Most-played series':'The closest series (20+ games)';
+  $('rvList').innerHTML=`<thead><tr><th class="l">Rivalry</th><th>Rivalry points</th><th>Games</th><th>Record</th><th>Playoff series</th></tr></thead><tbody>${rows.map(r=>{const sw=r.ser.filter(x=>x.win===r.a).length;return `<tr data-k="${r.a}-${r.b}"><td class="l">${lg(r.a)}${esc(TM[r.a].nm)} – ${lg(r.b)}${esc(TM[r.b].nm)}</td><td>${r.tot!=null?`${r.pa} + ${r.pb}`:''}</td><td>${r.g}</td><td>${r.w}–${r.t}–${r.l}</td><td>${sw}–${r.ser.length-sw}</td></tr>`}).join('')}</tbody>`;
+  $('rvList').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('rivalries/'+tr.dataset.k)};
+}
+
+/* ---------------- schedules ---------------- */
+SETUPS.push(function setupSch(){const ys=[...new Set(S.map(x=>x.s))].reverse();$('scYear').innerHTML=ys.map(y=>`<option value="${y}">${SL(y)}</option>`).join('');teamOptions($('scTeam'));
+  $('scYear').onchange=$('scTeam').onchange=()=>go(`schedules/${$('scYear').value}${$('scTeam').value?'/'+$('scTeam').value:''}`);
+  for(const id of ['scTbl','scHard','scEasy','scRoad'])$(id).addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('schedules/'+tr.dataset.k)});
+  drawSosAll()});
+const SOS={};
+function sosOf(id,y){const k=id+'|'+y;if(SOS[k])return SOS[k];let n=0,e=0,opp=0;const games=[];
+  for(const i of TG[id]||[]){if(G.s[i]!==y||gPO(i))continue;const h=gH(i)===id,o=h?G.ea[i]:G.eh[i],hfa=gNeu(i)?0:h?M.elo.HFA:-M.elo.HFA;const p=1/(1+Math.pow(10,-(1505-o+hfa)/400));n++;e+=p;opp+=o;games.push([i,p])}
+  return SOS[k]={n,e:n?e/n:null,opp:n?opp/n:null,games}}
+function drawSosAll(){
+  const rows=S.filter(x=>x.gp>=20&&x.s!==2005).map(x=>{const s=sosOf(x.id,x.s);return{x,e:s.e,opp:s.opp}});
+  const r=[...rows].sort((p,q)=>p.e-q.e);const row=o=>`<tr data-k="${o.x.s}/${o.x.id}"><td class="l">${lg(o.x.id,o.x.s)}${SL(o.x.s)} ${esc(o.x.nm)}</td><td>${(o.e*100).toFixed(1)}%</td><td>${Math.round(o.opp)}</td><td>${recs(o.x)}</td></tr>`;
+  const head='<thead><tr><th class="l">Team-season</th><th>Avg team expects</th><th>Opp. Elo</th><th>Record</th></tr></thead>';
+  $('scHard').innerHTML='<caption style="text-align:left;font-weight:600">Hardest</caption>'+head+'<tbody>'+r.slice(0,15).map(row).join('')+'</tbody>';
+  $('scEasy').innerHTML='<caption style="text-align:left;font-weight:600">Easiest</caption>'+head+'<tbody>'+r.slice(-15).reverse().map(row).join('')+'</tbody>';
+  const road=C.filter(c=>c.cup&&c.s>=1918).map(c=>{const ser=SR.filter(x=>x.s===c.s&&x.r>0&&(x.a===c.cup||x.b===c.cup));const opps=ser.map(x=>x.a===c.cup?x.b:x.a);
+    const el=opps.map((o,k)=>{const gi=(TG[o]||[]).find(i=>G.s[i]===c.s&&gPO(i)&&gRound(i)===ser[k].r);return gi==null?SX[o+'|'+c.s].e1:(gH(gi)===o?G.eh[gi]:G.ea[gi])});
+    return{c,opps,avg:el.length?el.reduce((a,b)=>a+b,0)/el.length:0}}).filter(o=>o.opps.length).sort((p,q)=>q.avg-p.avg);
+  $('scRoad').innerHTML=`<thead><tr><th class="l">Champion</th><th>Opponents' avg Elo</th><th class="l">Beat</th></tr></thead><tbody>${road.map(o=>`<tr data-k="${o.c.s}/${o.c.cup}"><td class="l">${lg(o.c.cup,o.c.s)}${SL(o.c.s)} ${esc(tname(o.c.cup,o.c.s))}</td><td>${Math.round(o.avg)}</td><td class="l">${o.opps.map(t=>esc(nick(tname(t,o.c.s)))).join(', ')}</td></tr>`).join('')}</tbody>`;
+}
+ROUTES.schedules=function(p){
+  const y=S.some(x=>x.s===+p[0])?+p[0]:M.lastSeason-1;$('scYear').value=y;const id=TM[p[1]]&&SX[p[1]+'|'+y]?p[1]:'';$('scTeam').value=id;
+  if(id){const s=sosOf(id,y);$('scH').textContent=`${SL(y)} ${tname(id,y)}: game by game`;
+    $('scTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Opp. Elo</th><th>Avg team's chance</th><th>Their chance</th><th>Result</th></tr></thead><tbody>${s.games.map(([i,pa])=>{const h=gH(i)===id,o=h?gA(i):gH(i),gf=h?G.hs[i]:G.as[i],ga=h?G.as[i]:G.hs[i];return `<tr><td class="l">${dfmt(i)}</td><td class="l">${h?'':'at '}${lg(o,y)}${esc(tname(o,y))}</td><td>${Math.round(h?G.ea[i]:G.eh[i])}</td><td>${pct(pa)}</td><td>${pct(h?pHome(i):1-pHome(i))}</td><td class="${gf>ga?'w':gf<ga?'lo':''}">${gf}–${ga}${gOT(i)?' '+gOT(i):''}</td></tr>`}).join('')}</tbody>`}
+  else{$('scH').textContent=`${SL(y)}: strength of schedule`;
+    const rows=S.filter(x=>x.s===y).map(x=>({x,...sosOf(x.id,y)})).sort((a,b)=>a.e-b.e);
+    $('scTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Avg team expects</th><th>Opp. Elo</th><th>Record</th><th>Pts %</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-k="${y}/${r.x.id}"><td>${i+1}</td><td class="l">${lg(r.x.id,y)}${esc(r.x.nm)}</td><td>${(r.e*100).toFixed(1)}%</td><td>${Math.round(r.opp)}</td><td>${recs(r.x)}</td><td>${(r.x.pts/(2*r.x.gp)*100).toFixed(1)}%</td></tr>`).join('')}</tbody>`}
+  const rows=S.filter(x=>x.s===y).map(x=>({x,...sosOf(x.id,y)}));const svg=$('scSvg');
+  const es=rows.map(r=>r.e),ps=rows.map(r=>r.x.pts/(2*r.x.gp));
+  const f=frame(svg,{x0:Math.min(...es)-.01,x1:Math.max(...es)+.01,y0:Math.min(...ps)-.03,y1:Math.max(...ps)+.03,yfmt:v=>Math.round(v*100)+'%',xfmt:v=>(v*100).toFixed(0)+'%'});
+  svg.innerHTML=f.ax+rows.map((r,k)=>`<circle cx="${f.X(es[k])}" cy="${f.Y(ps[k])}" r="${r.x.id===id?8:5.5}" fill="${TM[r.x.id].c1}" stroke="${r.x.id===id?'var(--ink)':'#fff'}" stroke-width="1.2"><title>${esc(r.x.nm)}: schedule ${(es[k]*100).toFixed(1)}%, points ${(ps[k]*100).toFixed(1)}%</title></circle>`).join('');
+};
+
+/* ---------------- playoffs ---------------- */
+SETUPS.push(function setupPO(){$('poYear').insertAdjacentHTML('beforeend',[...C].reverse().filter(c=>SR.some(x=>x.s===c.s)).map(c=>`<option value="${c.s}">${SL(c.s)}</option>`).join(''));$('poYear').onchange=()=>go('playoffs/'+$('poYear').value);
+  const rows=C.filter(c=>c.s<M.lastSeason||c.cup).map(c=>({...c,nm:c.cup?tname(c.cup,c.s):'',ruN:c.ru?tname(c.ru,c.s):''}));
+  sortTable($('poChamps'),[['s','Season',r=>SL(r.s),'l'],['nm','Champion',r=>r.cup?`${lg(r.cup,r.s)}${esc(r.nm)}`:`<i>No NHL winner</i>`,'l'],['ruN','Runner-up',r=>r.ru?esc(r.ruN):'','l'],['fs','Final'],['elo','Champion Elo',r=>r.elo??''],['note','',r=>esc(r.note),'l']],rows,{k:'s',d:-1},r=>go('playoffs/'+r.s));
+  const fr=T.map(t=>{const rs=S.filter(x=>x.id===t.id),ser=SR.filter(x=>x.r>0&&(x.a===t.id||x.b===t.id));return{id:t.id,nm:t.nm,cups:rs.filter(x=>x.cup).length,fin:SR.filter(x=>x.r===x.nr&&x.s>=1927&&(x.a===t.id||x.b===t.id)).length,app:rs.filter(x=>x.po!=null).length,seasons:rs.length,sw:ser.filter(x=>x.win===t.id).length,sl:ser.filter(x=>x.win!==t.id).length,pw:rs.reduce((a,x)=>a+(x.pw||0),0),pl:rs.reduce((a,x)=>a+(x.pl||0),0),last:(rs.filter(x=>x.cup).pop()||{}).s}});
+  sortTable($('poFr'),[['nm','Franchise',r=>`${lg(r.id)}${esc(r.nm)}`,'l'],['cups','Cups'],['fin','Finals'],['app','Playoff years'],['seasons','Seasons'],['sw','Series won'],['sl','Series lost'],['pw','Games W'],['pl','Games L'],['last','Last Cup',r=>r.last?SL(r.last):'']],fr,{k:'cups',d:-1},r=>go('team/'+r.id));
+});
+ROUTES.playoffs=function(p){
+  const y=+p[0];$('poYear').value=SR.some(x=>x.s===y)?y:'';
+  if(!SR.some(x=>x.s===y)){$('poOne').innerHTML='';return}
+  const c=C.find(z=>z.s===y),ser=SR.filter(x=>x.s===y).sort((a,b)=>b.r-a.r||a.d0.localeCompare(b.d0));
+  $('poOne').innerHTML=`<div class="card" style="margin-top:16px"><h2>${SL(y)} playoffs${c&&c.cup?`: ${lg(c.cup,y)}${esc(tname(c.cup,y))}`:''}</h2>${c&&c.note?`<p class="note">${esc(c.note)}</p>`:''}
+  <table class="click"><thead><tr><th class="l">Round</th><th class="l">Winner</th><th class="l">Loser</th><th>Games</th><th>Goals</th><th>Winner's series chance</th></tr></thead><tbody>${ser.map(x=>{const w=x.win,l=x.a===w?x.b:x.a,ww=x.a===w?x.wa:x.wb,lw=x.a===w?x.wb:x.wa,gw=x.a===w?x.ga:x.gb,gl=x.a===w?x.gb:x.ga;const pr=seriesChance(x,w);
+    return `<tr data-k="${w}/${y}"><td class="l">${esc(x.rn)}</td><td class="l">${lg(w,y)}${esc(tname(w,y))}</td><td class="l">${lg(l,y)}${esc(tname(l,y))}</td><td>${ww}–${lw}${x.t?`–${x.t}`:''}</td><td>${gw}–${gl}</td><td>${pr==null?'':pct(pr)}</td></tr>`}).join('')}</tbody></table>
+  <p class="note">Series chance: from the two teams' Elo going into the series' first game, a best-of-${y>=1987?7:'n'} with home ice as scheduled (a rough guide for the short and total-goals series of the early years).</p></div>`;
+  $('poOne').querySelector('table').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+};
+// chance that team w wins series x, from Elo before its first game: best of (games played, rounded up to 3/5/7), alternating home ice 2-2-1-1-1
+function seriesChance(x,w){
+  const gi=(TG[x.a]||[]).filter(i=>G.s[i]===x.s&&gPO(i)&&gRound(i)===x.r&&(gH(i)===x.b||gA(i)===x.b));if(!gi.length)return null;
+  const i0=gi[0],ea=gH(i0)===w?G.eh[i0]:G.ea[i0],eb=gH(i0)===w?G.ea[i0]:G.eh[i0],wHome=gH(i0)===w;
+  const n=Math.max(x.wa,x.wb),bestOf=n>=4?7:n===3?5:n===2?3:1;const need=Math.ceil(bestOf/2);
+  const hp=[1,1,0,0,1,0,1];const p=k=>{const home=hp[k]?wHome:!wHome;return 1/(1+Math.pow(10,-(ea-eb+(home?M.elo.HFA:-M.elo.HFA))/400))};
+  const memo={};const f=(a,b,k)=>{if(a===need)return 1;if(b===need)return 0;const key=a+','+b;if(memo[key]!=null)return memo[key];const q=p(k);return memo[key]=q*f(a+1,b,k+1)+(1-q)*f(a,b+1,k+1)};
+  return f(0,0,0);
+}
+
+/* ---------------- upsets ---------------- */
+SETUPS.push(function setupUp(){teamOptions($('upTeam'));seasonRange($('upFrom'),$('upTo'),M.firstSeason,M.lastSeason);
+  for(const id of ['upTeam','upFrom','upTo'])$(id).onchange=drawUp;seg('upKind',drawUp);
+  $('upTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go(tr.dataset.k)};
+  const by={};for(let i=0;i<NG;i++){if(G.hs[i]===G.as[i])continue;const p=pHome(i),hw=G.hs[i]>G.as[i];const o=by[G.s[i]]||(by[G.s[i]]={n:0,u:0});o.n++;if((hw&&p<.5)||(!hw&&p>.5))o.u++}
+  UPS.season=Object.entries(by).map(([s,o])=>[+s,o.u/o.n]);});
+const UPS={};
+ROUTES.upsets=function(){drawUp();const svg=$('upSvg'),pts=UPS.season;const f=frame(svg,{x0:M.firstSeason,x1:M.lastSeason,y0:.2,y1:.5,yfmt:v=>Math.round(v*100)+'%'});
+  svg.innerHTML=f.ax+`<path d="${pts.map((p,i)=>(i?'L':'M')+f.X(p[0]).toFixed(1)+','+f.Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2"/>`+pts.map(p=>`<circle cx="${f.X(p[0])}" cy="${f.Y(p[1])}" r="2.2" fill="var(--acc)"><title>${SL(p[0])}: ${pct(p[1])}</title></circle>`).join('')};
+function drawUp(){
+  const team=$('upTeam').value,a=+$('upFrom').value,b=+$('upTo').value,kind=segv('upKind');
+  if(kind==='series'){const rows=SR.filter(x=>x.r>0&&x.s>=a&&x.s<=b&&(!team||x.a===team||x.b===team)).map(x=>({x,p:seriesChance(x,x.win)})).filter(r=>r.p!=null).sort((p,q)=>p.p-q.p).slice(0,100);
+    $('upH').textContent='The 100 biggest playoff series upsets';
+    $('upTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Season</th><th class="l">Round</th><th class="l">Winner</th><th class="l">Loser</th><th>Games</th><th>Winner's chance</th></tr></thead><tbody>${rows.map((r,k)=>{const x=r.x,w=x.win,l=x.a===w?x.b:x.a;return `<tr data-k="playoffs/${x.s}"><td>${k+1}</td><td class="l">${SL(x.s)}</td><td class="l">${esc(x.rn)}</td><td class="l">${lg(w,x.s)}${esc(tname(w,x.s))}</td><td class="l">${lg(l,x.s)}${esc(tname(l,x.s))}</td><td>${Math.max(x.wa,x.wb)}–${Math.min(x.wa,x.wb)}</td><td>${pct(r.p)}</td></tr>`}).join('')}</tbody>`;return}
+  const rows=[];for(let i=0;i<NG;i++){const s=G.s[i];if(s<a||s>b||G.hs[i]===G.as[i])continue;if(kind==='po'&&!gPO(i))continue;const h=gH(i),v=gA(i);if(team&&h!==team&&v!==team)continue;
+    const hw=G.hs[i]>G.as[i],p=hw?pHome(i):1-pHome(i);if(p<.3)rows.push([p,i])}
+  rows.sort((x,y)=>x[0]-y[0]);$('upH').textContent=`The 100 biggest ${kind==='po'?'playoff ':''}upsets`;
+  $('upTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Date</th><th class="l">Winner</th><th class="l">Loser</th><th>Score</th><th>Winner's chance</th></tr></thead><tbody>${rows.slice(0,100).map(([p,i],k)=>{const hw=G.hs[i]>G.as[i],w=hw?gH(i):gA(i),l=hw?gA(i):gH(i),s=G.s[i];
+    return `<tr data-k="season/${w}/${s}" class="${gPO(i)?'po':''}"><td>${k+1}</td><td class="l">${dfmt(i)}${gPO(i)?' <span class="pill">playoffs</span>':''}</td><td class="l">${lg(w,s)}${esc(tname(w,s))}${gNeu(i)?'':hw?' (home)':' (away)'}</td><td class="l">${lg(l,s)}${esc(tname(l,s))}</td><td>${Math.max(G.hs[i],G.as[i])}–${Math.min(G.hs[i],G.as[i])}${gOT(i)?' '+gOT(i):''}</td><td>${pct(p)}</td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------------- TV ratings ---------------- */
+let RT=null;
+ROUTES.ratings=async function(){
+  RT=RT||await J('ratings.json');const F=RT.finals;
+  const withV=F.filter(f=>f.avg&&f.avg[1]),best=withV.reduce((a,b)=>b.avg[1]>a.avg[1]?b:a,withV[0]),last=F[F.length-1],top=RT.top[0];
+  $('raKpi').innerHTML=[[`${last.avg[1]?last.avg[1].toFixed(2)+'M':'–'}`,`${last.y} Final, average U.S. viewers`],[`${best.avg[1].toFixed(2)}M`,`Most watched Final since 2006 (${best.y})`],[top?`${top.v}M`:'',top?`Most watched game: ${top.d}`:''],[RT.wc.length?`${Math.max(...RT.wc.map(w=>w.viewers||0)).toFixed(2)}M`:'',`Best Winter Classic`]].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${esc(k[1])}</span></div>`).join('');
+  const svg=$('raSvg'),y0=1995,y1=Math.max(...F.map(f=>f.y));const mv=Math.max(...withV.map(f=>f.avg[1])),mr=Math.max(...F.map(f=>f.avg[0]||0));
+  const fr=frame(svg,{x0:y0-.5,x1:y1+.5,y0:0,y1:mv*1.15,yfmt:v=>v+'M',xticks:ticks(y0,y1,10).filter(v=>v===Math.round(v)),pad:[14,40,28,44]});
+  const bw=(fr.X(1)-fr.X(0))*.7,RY=v=>fr.Y(v/(mr*1.15)*mv*1.15);
+  svg.innerHTML=fr.ax+F.filter(f=>f.avg&&f.avg[1]).map(f=>`<rect x="${fr.X(f.y)-bw/2}" y="${fr.Y(f.avg[1])}" width="${bw}" height="${fr.Y(0)-fr.Y(f.avg[1])}" fill="${f.teams[0]&&f.teams[0][0]?TM[f.teams.find(t=>t[1]===4)?.[0]||f.teams[0][0]].c1:'var(--acc)'}" opacity=".8"><title>${f.y}: ${f.avg[1]}M viewers, ${f.avg[0]} rating · ${f.teams.map(t=>esc(t[0]?TM[t[0]].nm:'')).join(' vs ')} · ${esc(f.net)}</title></rect>`).join('')
+    +`<path d="${F.filter(f=>f.avg&&f.avg[0]).map((f,i)=>(i?'L':'M')+fr.X(f.y)+','+RY(f.avg[0])).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`+F.filter(f=>f.avg&&f.avg[0]).map(f=>`<circle cx="${fr.X(f.y)}" cy="${RY(f.avg[0])}" r="3" fill="var(--ink)"><title>${f.y}: rating ${f.avg[0]}</title></circle>`).join('')
+    +ticks(0,mr*1.1,4).map(v=>`<text class="axis" x="${fr.W-fr.pr+6}" y="${RY(v)+4}" style="font-size:12px;fill:var(--mute)">${v}</text>`).join('');
+  const gm=F.filter(f=>f.g.length);const mxg=[0,1,2,3,4,5,6].map(k=>Math.max(...gm.map(f=>f.g[k]&&f.g[k][1]||0)));
+  $('raGames').innerHTML=`<thead><tr><th class="l">Final</th><th class="l">Network</th><th>Avg</th>${[1,2,3,4,5,6,7].map(k=>`<th>G${k}</th>`).join('')}</tr></thead><tbody>${[...gm].reverse().map(f=>`<tr><td class="l">${f.y} ${f.teams.map(t=>t[0]?lg(t[0],f.y)+esc(nick(tname(t[0],f.y)))+(t[1]!=null?' '+t[1]:''):'').join(' – ')}</td><td class="l" style="white-space:normal">${esc(f.net)}</td><td><b>${f.avg[1]??''}</b>${f.avg[0]?` (${f.avg[0]})`:''}</td>${[0,1,2,3,4,5,6].map(k=>{const g=f.g[k];return `<td>${g?`${g[1]===mxg[k]?'<b>':''}${g[1]??''}${g[1]===mxg[k]?'</b>':''}${g[0]?` (${g[0]})`:''}`:''}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+  $('raTop').innerHTML=`<thead><tr><th class="l">Game</th><th>Viewers</th><th>Rating</th><th class="l">Network</th></tr></thead><tbody>${RT.top.map(t=>`<tr><td class="l">${esc(t.d)}: ${esc(t.m)}, game ${esc(t.g)}</td><td>${t.v}M</td><td>${t.r}</td><td class="l">${esc(t.net)}</td></tr>`).join('')}</tbody>`;
+  $('raWC').innerHTML=`<thead><tr><th class="l">Year</th><th>Viewers</th><th>Rating</th><th class="l">Network</th></tr></thead><tbody>${[...RT.wc].reverse().map(w=>`<tr><td class="l">${w.y}</td><td>${w.viewers??''}M</td><td>${w.rating??''}</td><td class="l">${esc(w.net)}</td></tr>`).join('')}</tbody>`;
+  $('raCa').innerHTML=RT.ca.length?`<ul>${[...RT.ca].reverse().map(c=>`<li><b>${c.y}:</b> ${esc(c.text)}</li>`).join('')}</ul>`:'';
+  // which teams' Finals drew more than their neighbours
+  const v=withV.map(f=>{const nb=withV.filter(g=>g!==f&&Math.abs(g.y-f.y)<=3);const base=nb.reduce((a,g)=>a+g.avg[1],0)/nb.length;return{f,rel:f.avg[1]/base-1}});
+  const by={};for(const r of v)for(const t of r.f.teams)if(t[0]){const o=by[t[0]]||(by[t[0]]={n:0,s:0,ys:[]});o.n++;o.s+=r.rel;o.ys.push(r.f.y)}
+  $('raTeams').innerHTML=`<thead><tr><th class="l">Team</th><th>Finals</th><th>Against neighbouring years</th><th class="l">Years</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n).map(([t,o])=>`<tr><td class="l">${lg(t)}${esc(TM[t].nm)}</td><td>${o.n}</td><td>${(o.s/o.n>0?'+':'')+(o.s/o.n*100).toFixed(0)}%</td><td class="l">${o.ys.join(', ')}</td></tr>`).join('')}</tbody>`;
+};
+</script>
+<script>
+'use strict';
+/* ---------------- fanbase ----------------
+   The NFL simulator's county model (see its comments for the tuning history), run on U.S. counties and Canadian census divisions.
+   Units: FN.c[i] = {id, nm, st, lat, lon, pop, ca}; st is the two-digit state FIPS code for a county, the province code for a division.
+   Left out from the NFL model: the Latino rooting weights and the New York leans (hzT, lj, lg, camp), which came from NFL-specific notes.
+   Added: nD (as the NFL model has it, but on: hockey's distant following is regional), cp and cu, how much more Canadians' and Americans' distant following leans to their own country's clubs; gone .8 rather than .9, since NHL relocations mostly left their fans behind (Quebec, Minnesota, Atlanta); ht applies inside the NHL's 50-mile territory;
+   fans are counted with an interest weight (Canada 1; U.S. iu0 + iu1·exp(-miles to the nearest team / iud)). */
+const FNP={a1:.6,a4:.2,d0:40,beta:3,lam:.8,decay:.95,pw:.25/4,ws:.3,ht:2,htm:50,hs:5,keep:.97,nd:.998,tv:.6,nk:1.2,tp:.3,tg:.25,tm:300,gone:.8,hm:.6,hd:40,hn:.1,hy:.8,hS:.7,hr:.3,hg:1,ik:.7,mk:40,ho:1,hoy:8,s2:.3,nD:400,cp:4,cu:2,iu0:.15,iu1:.45,iud:250};
+const FN={d:null,cache:{},team:'',y:0,sel:null};
+const PROV={NL:'Newfoundland and Labrador',PE:'Prince Edward Island',NS:'Nova Scotia',NB:'New Brunswick',QC:'Quebec',ON:'Ontario',MB:'Manitoba',SK:'Saskatchewan',AB:'Alberta',BC:'British Columbia',YT:'Yukon',NT:'Northwest Territories',NU:'Nunavut'};
+const isCA=st=>/^[A-Z]/.test(st);
+function fnLoc(id,y){const r=FN.d.loc[id];if(!r)return null;let c=null;for(const x of r){if(x[0]>y)break;c=x}return c||r[0]}
+function fnMiles(la1,lo1,la2,lo2){const k=Math.PI/180,dx=(lo2-lo1)*k*Math.cos((la1+la2)/2*k),dy=(la2-la1)*k;return 3959*Math.sqrt(dx*dx+dy*dy)}
+function fnState(lat,lon){const k=lat+','+lon;if(FN.stOf[k]==null){let b=1e9,s='';for(const c of FN.c){const d=fnMiles(lat,lon,c.lat,c.lon);if(d<b){b=d;s=c.st}}FN.stOf[k]=s}return FN.stOf[k]}
+// population in a season, between censuses by straight line
+function fnPop(i,y){const c=FN.c[i],a=FN.d.ph[c.id],cy=FN.d.cy;if(!a)return c.pop;if(y<=cy[0])return a[0];
+  for(let k=1;k<cy.length;k++)if(y<=cy[k]){const f=(y-cy[k-1])/(cy[k]-cy[k-1]);return a[k-1]+(a[k]-a[k-1])*f}return a[a.length-1]}
+function fnFeat(t,y){
+  // homes (arenas within 100 miles count as one market), and the record-and-Cups score
+  const homes=[];let tw=0,tn=0;
+  for(let s=t.first;s<=y;s++){const q=SX[t.id+'|'+s];if(!q)continue;const L=fnLoc(t.id,s);
+    if(L){let h=homes.find(h=>fnMiles(h.lat,h.lon,L[1],L[2])<100);if(!h)homes.push(h={lat:L[1],lon:L[2],n:0,last:s});
+      if(s-h.last>1)h.n*=Math.pow(FNP.keep,s-h.last-1);h.n++;h.last=s;h.lat=L[1];h.lon=L[2]}
+    // playoff wins: an NHL Cup run is 16 wins against the NFL's 3 or 4, so pw is scaled to match
+    const sc=(q.cup?1:0)+FNP.pw*(q.pw||0)+FNP.ws*Math.max(0,(q.w-q.l-(q.otl||0))/Math.max(1,q.gp));
+    tw+=Math.pow(FNP.decay,y-s)*sc;tn+=Math.pow(FNP.nd,Math.max(0,y-s))*sc*(FNP.tv+(1-FNP.tv)*Math.max(0,Math.min(1,(s-1952)/15)))}
+  return {homes,tw,tn};
+}
+function fnPvRes(){
+  // log page views against record-and-Cups and the home market's population (within 75 miles): the residual is popularity
+  // that results and market size don't explain
+  if(FN.pvr)return FN.pvr;const y=M.lastSeason-1,rows=[];
+  for(const t of T){const v=FN.d.pv[t.id];if(!v||!SX[t.id+'|'+y])continue;const f=fnFeat(t,y),L=fnLoc(t.id,y);
+    const mp=FN.c.reduce((a,c)=>a+(fnMiles(c.lat,c.lon,L[1],L[2])<75?c.pop:0),0);rows.push([t.id,Math.log(v),f.tw,Math.log(mp)])}
+  const K=3,X=rows.map(r=>[1,r[2],r[3]]),Y=rows.map(r=>r[1]),A=X[0].map(()=>Array(K).fill(0)),b=Array(K).fill(0);
+  X.forEach((x,i)=>{for(let p=0;p<K;p++){b[p]+=x[p]*Y[i];for(let q=0;q<K;q++)A[p][q]+=x[p]*x[q]}});
+  for(let p=0;p<K;p++){for(let r=p+1;r<K;r++){const f=A[r][p]/A[p][p];for(let q=p;q<K;q++)A[r][q]-=f*A[p][q];b[r]-=f*b[p]}}
+  const c=Array(K).fill(0);for(let p=K-1;p>=0;p--){let s=b[p];for(let q=p+1;q<K;q++)s-=A[p][q]*c[q];c[p]=s/A[p][p]}
+  FN.pvr={};rows.forEach((r,i)=>FN.pvr[r[0]]=Math.max(-.6,Math.min(.6,Y[i]-X[i].reduce((a,x,k)=>a+x*c[k],0))));
+  return FN.pvr;
+}
+function fnBirth(s,y){
+  const yy=FN.d.by,r=FN.d.bp[s];if(!r)return[];const k=yy.findIndex(v=>v>y);
+  if(k<=0)return r[k===0?0:yy.length-1].map(([f,w])=>[f,w/1000]);
+  const t=(y-yy[k-1])/(yy[k]-yy[k-1]),m={};for(const [f,w] of r[k-1])m[f]=(1-t)*w;for(const [f,w] of r[k])m[f]=(m[f]||0)+t*w;
+  return Object.entries(m).map(([f,w])=>[f,w/1000]);
+}
+// a team's state is its market's: the state or province with the most people within mk miles of the arena
+function fnMktState(la,lo,y){const k=la.toFixed(2)+','+lo.toFixed(2)+','+Math.floor(y/10);FN.mks=FN.mks||{};if(FN.mks[k])return FN.mks[k];
+  const p={};FN.c.forEach((c,i)=>{if(fnMiles(c.lat,c.lon,la,lo)<FNP.mk)p[c.st]=(p[c.st]||0)+fnPop(i,y)});
+  let b=fnState(la,lo),bv=-1,tot=0;for(const st in p){tot+=p[st];if(p[st]>bv){bv=p[st];b=st}}
+  let b2='';let v2=0;for(const st in p)if(st!==b&&p[st]>v2&&p[st]>=FNP.s2*tot){v2=p[st];b2=st}return FN.mks[k]=[b,b2]}
+function fnModel(y){
+  if(FN.cache[y])return FN.cache[y];
+  // sticky fans need last season first: build up from the earliest uncached season without deep recursion
+  if(FNP.ik>0&&y>M.firstSeason&&!FN.cache[y-1]){let s=y-1;while(s>M.firstSeason&&!FN.cache[s-1])s--;for(;s<y;s++)fnModel(s)}
+  const tm=[],pvr=fnPvRes();
+  for(const t of T){if(!SX[t.id+'|'+y])continue;const c=fnLoc(t.id,y);if(!c)continue;
+    const f=fnFeat(t,y),cur=f.homes.find(h=>h.last===y)||f.homes[f.homes.length-1];
+    const pv=(pvr[t.id]||0)*Math.max(0,Math.min(1,(y-1960)/40));
+    const A=Math.exp(FNP.a1*Math.log(1+cur.n)+FNP.a4*pv);
+    const old=f.homes.filter(h=>h!==cur).map(h=>({lat:h.lat,lon:h.lon,n:h.n,st:fnState(h.lat,h.lon),w:Math.pow(FNP.gone,y-h.last)*Math.min(1,h.n/15)*Math.pow(Math.min(1,(1+h.n)/(1+cur.n)),FNP.a1)})).filter(h=>h.w>.02);
+    const ms=fnMktState(c[1],c[2],y);
+    tm.push({id:t.id,lat:c[1],lon:c[2],st:ms[0],st2:ms[1],ca:isCA(fnState(c[1],c[2])),yrs:cur.n,tw:f.tw,tn:f.tn,pv,A,old})}
+  const nat=tm.map(t=>Math.pow(1+t.tn,FNP.nk)*Math.exp(FNP.a4*t.pv)),n=tm.length,C=FN.c;
+  const sh=new Float32Array(C.length*n),fans=new Float64Array(n),won=new Int32Array(n),top=new Int16Array(C.length);
+  const P0=C.map((c,i)=>fnPop(i,y));
+  // hockey interest per person, for counting fans (shares don't depend on it)
+  const P=C.map((c,i)=>{if(c.ca)return P0[i];let d=1e9;for(const t of tm)d=Math.min(d,fnMiles(c.lat,c.lon,t.lat,t.lon));return P0[i]*(FNP.iu0+FNP.iu1*Math.exp(-d/FNP.iud))});
+  const g=d=>Math.pow(d+FNP.d0,-FNP.beta);
+  // cp: in Canada the national following leans to Canadian clubs
+  // nD: the national following thins with distance (half strength at nD miles), each team keeping its total: hockey's following
+  // far from a team is regional (the Plains follow the Avalanche, Wild, Blues and Stars, not the Canadiens)
+  const NK=new Float32Array(C.length*n);{const Z=new Float64Array(n);
+    C.forEach((c,i)=>{for(let j=0;j<n;j++){const d=fnMiles(c.lat,c.lon,tm[j].lat,tm[j].lon),k=FNP.nD?1/(1+(d/FNP.nD)**2):1;NK[i*n+j]=k;Z[j]+=k*P0[i]}});
+    const tot0=P0.reduce((a,b)=>a+b,0);C.forEach((c,i)=>{for(let j=0;j<n;j++)NK[i*n+j]*=tot0/Z[j]*(c.ca?(tm[j].ca?FNP.cp:1):(tm[j].ca?1:FNP.cu))})}
+  const As=tm.map(t=>t.A).sort((a,b)=>a-b),R0=(As[As.length>>1]||1)*g(FNP.hd);
+  const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]||0},mYr=med(tm.map(t=>t.yrs));
+  const Q=tm.map(t=>Math.pow((1+t.yrs)/(1+mYr),FNP.hy));
+  const NT={};const ntv=st=>{if(NT[st]==null){let h;
+    if(FNP.hg&&FN.d.hg&&FN.d.hg[st]){const yy=FN.d.by,r=FN.d.hg[st],k=yy.findIndex(v=>v>y);h=(k<=0?r[k===0?0:yy.length-1]:r[k-1]+(r[k]-r[k-1])*(y-yy[k-1])/(yy[k]-yy[k-1]))/1000;h=Math.pow(Math.max(.15,h)/.6,FNP.hn)}
+    else{const o=fnBirth(st,y).reduce((a,x)=>a+x[1],0);h=Math.pow(Math.max(.2,1-o)/.75,FNP.hn)}NT[st]=h}return NT[st]};
+  const U=new Float64Array(C.length*n),UC=new Float64Array(C.length*n),UQ=new Float64Array(C.length*n),SU=new Float64Array(C.length),SC=new Float64Array(C.length);
+  C.forEach((c,i)=>{let su=0;for(let j=0;j<n;j++){const t=tm[j],d=fnMiles(c.lat,c.lon,t.lat,t.lon);
+      let v=g(d)*(d<FNP.htm?FNP.ht:1)*(c.st===t.st||c.st===t.st2?FNP.hs:1);UC[i*n+j]=t.A*v;UQ[i*n+j]=t.A*v*Q[j];
+      for(const h of t.old){const dh=fnMiles(c.lat,c.lon,h.lat,h.lon),o=h.w*g(dh)*(c.st===h.st?FNP.hs:1);v+=o;if(FNP.ho){const x=FNP.ho*t.A*o*Math.pow((1+h.n)/(1+mYr),FNP.hoy);UC[i*n+j]+=x;UQ[i*n+j]+=x}}
+      U[i*n+j]=t.A*v;su+=U[i*n+j];SC[i]+=UC[i*n+j]}SU[i]=su});
+  const pass=(hm,nw,hS=hm?FNP.hS:0)=>{fans.fill(0);won.fill(0);
+    C.forEach((c,i)=>{let b=0,bv=-1,su=SU[i],qz=0,nsI=0;for(let j=0;j<n;j++){nsI+=nw[j]*NK[i*n+j];if(tm[j].st===c.st||tm[j].st2===c.st)qz+=UC[i*n+j]}
+      let la=FNP.lam,ps=0;if(hm&&SC[i]>0){const sc=SC[i];let q=0,qs=0,qq=0;for(let j=0;j<n;j++){q+=UQ[i*n+j];if(tm[j].st===c.st||tm[j].st2===c.st){qs+=UC[i*n+j];qq+=UQ[i*n+j]}}
+        let a=ntv(c.st)*hm*Math.min(1,q/sc)*sc/(sc+R0),bS=ntv(c.st)*hS*(qs?Math.min(1,qq/qs):0)*qs/sc;if(a+bS>.97){const f=.97/(a+bS);a*=f;bS*=f}
+        la=FNP.lam*(1-a-bS);ps=FNP.lam*bS}
+      for(let j=0;j<n;j++){const w=ps&&(tm[j].st===c.st||tm[j].st2===c.st)?UC[i*n+j]/qz:0,v=(1-la-ps)*U[i*n+j]/su+la*nw[j]*NK[i*n+j]/nsI+ps*w;
+        sh[i*n+j]=v;fans[j]+=v*P[i];if(v>bv){bv=v;b=j}}
+      top[i]=b;won[b]++})};
+  pass(0,nat);
+  if(FNP.hm){const F0=Float64Array.from(fans),nw=[...nat];pass(FNP.hm,nat);if(FNP.hr<1)for(let j=0;j<n;j++)F0[j]=Math.pow(F0[j],FNP.hr)*Math.pow(Math.max(1,fans[j]),1-FNP.hr);
+    for(let it=0;it<6;it++){pass(FNP.hm,nw);for(let j=0;j<n;j++)nw[j]=Math.max(1e-6,nw[j]*Math.pow(F0[j]/Math.max(1,fans[j]),1.5))}
+    pass(FNP.hm,nw)}
+  // transplants (U.S. birthplace data only): residents born in another state keep part of that state's fanbase
+  if(FNP.tp>0){
+    const s0={};C.forEach((c,i)=>{const o=s0[c.st]||(s0[c.st]={pop:0,f:new Float64Array(n)});o.pop+=P0[i];for(let j=0;j<n;j++)o.f[j]+=sh[i*n+j]*P0[i]});
+    for(const o of Object.values(s0))if(o.pop)for(let j=0;j<n;j++)o.f[j]/=o.pop;
+    const sc0={};C.forEach((c,i)=>{const o=sc0[c.st]||(sc0[c.st]={p:0,la:0,lo:0});o.p+=P0[i];o.la+=c.lat*P0[i];o.lo+=c.lon*P0[i]});for(const o of Object.values(sc0)){o.la/=o.p;o.lo/=o.p}
+    const near=(a,b)=>{if(!sc0[a]||!sc0[b]||!sc0[a].p||!sc0[b].p)return 1;const d=fnMiles(sc0[a].la,sc0[a].lo,sc0[b].la,sc0[b].lo);return Math.min(1,(d/FNP.tm)**2)};
+    const mix={};for(const k in s0){let o=0;const v=new Float64Array(n),bl=[...fnBirth(k,y),...fnBirth(k,y-25).map(([b,w])=>[b,w*FNP.tg])];
+      const sc=Math.min(1,.85/Math.max(1e-9,bl.reduce((a,x)=>a+x[1],0)));for(const [b,w0] of bl){const w=w0*sc*near(k,b);const src=s0[b];if(!src||!src.pop)continue;o+=w;for(let j=0;j<n;j++)v[j]+=w*src.f[j]}mix[k]={o,v}}
+    fans.fill(0);won.fill(0);
+    C.forEach((c,i)=>{const m=mix[c.st];let b=0,bv=-1;for(let j=0;j<n;j++){const v=(1-FNP.tp*m.o)*sh[i*n+j]+FNP.tp*m.v[j];sh[i*n+j]=v;fans[j]+=v*P[i];if(v>bv){bv=v;b=j}}top[i]=b;won[b]++});
+  }
+  // fans are sticky: each season keeps ik of last season's split
+  if(FNP.ik>0&&y>M.firstSeason&&FN.cache[y-1]){const pm=FN.cache[y-1],pj=new Map(pm.tm.map((t,k)=>[t.id,k])),map=tm.map(t=>pj.has(t.id)?pj.get(t.id):-1),pn=pm.n;
+    fans.fill(0);won.fill(0);
+    for(let i=0;i<C.length;i++){let s=0;for(let j=0;j<n;j++){const k=map[j],v=(1-FNP.ik)*sh[i*n+j]+(k>=0?FNP.ik*pm.sh[i*pn+k]:0);sh[i*n+j]=v;s+=v}
+      let b=0,bv=-1;for(let j=0;j<n;j++){const v=sh[i*n+j]/s;sh[i*n+j]=v;fans[j]+=v*P[i];if(v>bv){bv=v;b=j}}top[i]=b;won[b]++}}
+  const st={};C.forEach((c,i)=>{const o=st[c.st]||(st[c.st]={pop:0,f:new Float64Array(n)});o.pop+=P0[i];for(let j=0;j<n;j++)o.f[j]+=sh[i*n+j]*P0[i]});
+  const stw=new Int32Array(n);for(const o of Object.values(st)){let b=0;for(let j=1;j<n;j++)if(o.f[j]>o.f[b])b=j;o.top=b;stw[b]++}
+  const tot=P.reduce((a,b)=>a+b,0);
+  return FN.cache[y]={y,tm,n,sh,fans,won,top,st,stw,tot,P,P0};
+}
+SETUPS.push(function setupFan(){
+  teamOptions($('fnTeam'));$('fnTeam').value='TOR';FN.pick='TOR';FN.vb=[0,0,975,640];$('fnCp').textContent=FNP.cp;
+  const url=()=>'fanbase/'+FN.y+(FN.team?'/'+FN.team:'');
+  $('fnTeam').onchange=()=>{FN.pick=$('fnTeam').value;go('fanbase/'+FN.y+'/'+FN.pick)};
+  seg('fnShow',v=>go('fanbase/'+FN.y+(v==='team'?'/'+FN.pick:'')));
+  $('fnFade').onchange=()=>fnPaint();
+  const yr=$('fnYr');yr.min=M.firstSeason;yr.max=M.lastSeason;
+  yr.oninput=()=>{fnStop();FN.y=+yr.value;fnPaint()};
+  yr.onchange=()=>go(url());
+  $('fnPlay').onclick=()=>{if(FN.timer){fnStop();go(url());return}
+    if(FN.y>=M.lastSeason)FN.y=M.firstSeason-1;$('fnPlay').textContent='❚❚ Pause';
+    FN.timer=setInterval(()=>{if(FN.y>=M.lastSeason){fnStop();go(url());return}FN.y++;fnPaint()},170)};
+  const pickT=e=>{const tr=e.target.closest('[data-t]');if(tr)go('fanbase/'+FN.y+'/'+tr.dataset.t)};
+  $('fnTbl').onclick=pickT;$('fnStates').onclick=pickT;$('fnCounty').onclick=pickT;
+  $('fnChart').onclick=e=>{const el=e.target.closest('[data-y]');if(el)go('fanbase/'+el.dataset.y+(FN.team?'/'+FN.team:''))};
+  const svg=$('fnMap'),W=975,H=640,setVB=()=>{svg.setAttribute('viewBox',FN.vb.map(v=>v.toFixed(1)).join(' '));fnPins()};
+  const zoom=(k,cx,cy)=>{let [x,y,w,h]=FN.vb;const nw=Math.min(W,Math.max(W/12,w/k)),nh=nw*H/W;
+    cx=cx??x+w/2;cy=cy??y+h/2;x=cx-(cx-x)*nw/w;y=cy-(cy-y)*nh/h;
+    FN.vb=[Math.max(0,Math.min(W-nw,x)),Math.max(0,Math.min(H-nh,y)),nw,nh];setVB()};
+  const pt=e=>{const r=svg.getBoundingClientRect();return [FN.vb[0]+(e.clientX-r.left)/r.width*FN.vb[2],FN.vb[1]+(e.clientY-r.top)/r.height*FN.vb[3]]};
+  $('fnZin').onclick=()=>zoom(1.6);$('fnZout').onclick=()=>zoom(1/1.6);$('fnZ0').onclick=()=>{FN.vb=[0,0,W,H];setVB()};
+  svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const [cx,cy]=pt(e);zoom(e.deltaY<0?1.25:1/1.25,cx,cy)},{passive:false});
+  let drag=null;
+  svg.addEventListener('pointerdown',e=>{if(FN.vb[2]>=W)return;drag={x:e.clientX,y:e.clientY,vb:[...FN.vb],moved:false}});
+  window.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*drag.vb[2],dy=(e.clientY-drag.y)/r.height*drag.vb[3];
+    if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;
+    FN.vb=[Math.max(0,Math.min(W-drag.vb[2],drag.vb[0]-dx)),Math.max(0,Math.min(H-drag.vb[3],drag.vb[1]-dy)),drag.vb[2],drag.vb[3]];setVB()});
+  window.addEventListener('pointerup',()=>{if(drag&&drag.moved)FN.noClick=true;drag=null});
+});
+function fnPins(){
+  if(!FN.pinT)return;const k=FN.vb[2]/975,y=FN.y;
+  $('fnPins').innerHTML=FN.pinT.map(t=>{const xy=FN.proj([t.lon,t.lat]);if(!xy)return'';const on=t.id===FN.pinTeam,src=lgsrc(t.id,y),r=(on?17:13)*k;
+    return src?`<circle cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="${(r*.62).toFixed(2)}" fill="#fff" fill-opacity=".85" stroke="${on?'#111':'none'}" stroke-width="1.2" vector-effect="non-scaling-stroke"/><image href="${src}" x="${(xy[0]-r/2).toFixed(1)}" y="${(xy[1]-r/2).toFixed(1)}" width="${r.toFixed(1)}" height="${r.toFixed(1)}"><title>${esc(tname(t.id,y))}</title></image>`
+      :`<circle cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="${((on?5:3.2)*k).toFixed(2)}" fill="${on?TM[t.id].c1:'#fff'}" stroke="${on?'#fff':'#111'}" stroke-width="1.2" vector-effect="non-scaling-stroke"><title>${esc(tname(t.id,y))}</title></circle>`}).join('');
+}
+function fnStop(){if(FN.timer){clearInterval(FN.timer);FN.timer=null}$('fnPlay').textContent='▶ Play'}
+ROUTES.fanbase=async function(p){
+  if(!FN.d){$('fnMapNote').textContent='Loading the map…';
+    try{const [d,us,ca]=await Promise.all([J('fanbase.json'),J('counties.json'),J('canada.json'),libs()]);
+      const proj=d3.geoConicConformal().parallels([42,58]).rotate([96,0]).fitExtent([[0,0],[975,640]],{type:'MultiPoint',coordinates:[[-125,26],[-67,26],[-134,57],[-55,53]]});
+      const pth=d3.geoPath(proj),feats=topojson.feature(us,us.objects.counties).features;
+      FN.d=d;FN.c=[];FN.stOf={};FN.proj=proj;const paths=[];
+      for(const f of feats){const pop=d.pop[f.id];if(pop==null)continue;const pd=f.id.startsWith('15')?'':pth(f);const [lon,lat]=d3.geoCentroid(f);
+        if(pd)paths.push(`<path d="${pd}" data-i="${FN.c.length}"/>`);FN.c.push({id:f.id,nm:f.properties.name,st:f.id.slice(0,2),lat,lon,pop,ca:false})}
+      for(const f of ca.features){const pop=d.pop[f.id],cd=d.cd[f.id];if(pop==null||!cd)continue;const pd=pth(f);
+        if(pd)paths.push(`<path d="${pd}" data-i="${FN.c.length}"/>`);FN.c.push({id:f.id,nm:f.properties.n,st:f.properties.pr,lat:cd[2],lon:cd[3],pop:+pop,ca:true})}
+      for(const c of FN.c)c.pop=+c.pop;
+      FN.stn={...PROV};for(const f of topojson.feature(us,us.objects.states).features)FN.stn[f.id]=f.properties.name;
+      const mesh=pth(topojson.mesh(us,us.objects.states,(a,b)=>a!==b))+(pth({type:'MultiLineString',coordinates:fnProvLines(ca)})||'');
+      $('fnMap').innerHTML=`<g id="fnC" stroke-width=".3">${paths.join('')}</g><path d="${mesh}" fill="none" stroke="var(--card)" stroke-width="1.1" vector-effect="non-scaling-stroke" pointer-events="none"/><g id="fnPins" pointer-events="none"></g>`;
+      FN.els=[...$('fnC').children];FN.elI=FN.els.map(el=>+el.dataset.i);
+      const svg=$('fnMap'),tip=$('fnTip');
+      svg.onmousemove=e=>{const el=e.target.closest('[data-i]');if(!el){tip.hidden=true;return}const i=+el.dataset.i;tip.innerHTML=fnCountyTip(i);tip.hidden=false;
+        const r=svg.getBoundingClientRect();tip.style.left=Math.min(e.clientX-r.left+14,r.width-260)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
+      svg.onmouseleave=()=>tip.hidden=true;
+      svg.onclick=e=>{if(FN.noClick){FN.noClick=false;return}const el=e.target.closest('[data-i]');if(el){FN.sel=+el.dataset.i;drawFanCounty();$('fnCounty').scrollIntoView({behavior:'smooth',block:'nearest'})}};
+    }catch(e){$('fnMapNote').textContent='Could not load the map: '+e.message;console.error(e);return}}
+  const y=Math.min(Math.max(+p[0]||M.lastSeason,M.firstSeason),M.lastSeason);
+  fnStop();FN.y=y;FN.team=p[1]&&TM[p[1]]&&FN.d.loc[p[1]]?p[1]:'';if(FN.team){FN.pick=FN.team;$('fnTeam').value=FN.team}
+  setSeg('fnShow',FN.team?'team':'lead');
+  if(!FN.cache[y]){$('fnMapNote').textContent='Running the model…';await new Promise(r=>setTimeout(r,30))}
+  drawFan();
+};
+// province borders: edges shared by divisions of different provinces (rounded coordinates)
+function fnProvLines(ca){
+  const seen=new Map(),key=(a,b)=>a[0].toFixed(3)+','+a[1].toFixed(3)+'|'+b[0].toFixed(3)+','+b[1].toFixed(3);
+  for(const f of ca.features){const pr=f.properties.pr,g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+    for(const poly of polys)for(const ring of poly)for(let k=1;k<ring.length;k++){const a=ring[k-1],b=ring[k],k1=key(a,b),k2=key(b,a);
+      const o=seen.get(k2);if(o&&o.pr!==pr)o.border=true;else if(!o)seen.set(k1,{pr,a,b})}}
+  const out=[];for(const o of seen.values())if(o.border)out.push([o.a,o.b]);return out;
+}
+const fnPct=v=>(v*100).toFixed(v<.1?1:0)+'%';
+const fnM=v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v/1e3)+'K';
+function fnSplit(i,k){const m=fnModel(FN.y),o=[];for(let j=0;j<m.n;j++)o.push([m.tm[j].id,m.sh[i*m.n+j]]);return o.sort((a,b)=>b[1]-a[1]).slice(0,k)}
+function fnCountyTip(i){const c=FN.c[i];return `<b>${esc(c.nm)}, ${esc(FN.stn[c.st]||'')}</b><br>${fnSplit(i,3).map(([id,v])=>`${lg(id,FN.y)}${esc(tname(id,FN.y))} ${fnPct(v)}`).join('<br>')}`}
+function drawFanCounty(){
+  const box=$('fnCounty');if(FN.sel==null){box.hidden=true;return}const c=FN.c[FN.sel];box.hidden=false;const m=fnModel(FN.y);
+  box.innerHTML=`<h2>${esc(c.nm)}, ${esc(FN.stn[c.st]||'')}, ${SL(FN.y)}</h2><p class="note" style="margin:0 0 8px">Population ${Math.round(m.P0[FN.sel]).toLocaleString()}. The modelled split of its fans; tap a team for its map.</p><div class="scroll"><table class="click"><thead><tr><th>#</th><th class="l">Team</th><th>Share</th><th>Miles away</th></tr></thead><tbody>${fnSplit(FN.sel,10).map(([id,v],i)=>{const L=fnLoc(id,FN.y);return `<tr data-t="${id}"><td>${i+1}</td><td class="l">${lg(id,FN.y)}${esc(tname(id,FN.y))}</td><td>${fnPct(v)}</td><td>${Math.round(fnMiles(c.lat,c.lon,L[1],L[2])).toLocaleString()}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function fnPaint(){
+  const m=fnModel(FN.y),y=FN.y,n=m.n,ix={};m.tm.forEach((t,j)=>ix[t.id]=j);
+  const team=FN.team&&ix[FN.team]!=null?FN.team:'',j0=team?ix[team]:-1,fade=$('fnFade').checked;
+  $('fnYr').value=y;$('fnYrL').textContent=SL(y);
+  if(FN.team&&!team){
+    FN.els.forEach(el=>{el.setAttribute('fill','#888');el.setAttribute('fill-opacity','.08');el.setAttribute('stroke','none')});$('fnPins').innerHTML='';
+    $('fnMapH').textContent=`${TM[FN.team].nm}: no season in ${SL(y)}`;$('fnMapNote').textContent=`The franchise played ${SL(TM[FN.team].first)} to ${TM[FN.team].cur?'today':SL(TM[FN.team].last)}. Move the slider, or switch to who leads each area.`;$('fnFacts').innerHTML='';return {m,ord:[...m.tm.keys()].sort((a,b)=>m.fans[b]-m.fans[a])}}
+  if(j0<0){FN.els.forEach((el,k)=>{const i=FN.elI[k];let a=0,b=0;for(let j=0;j<n;j++){const v=m.sh[i*n+j];if(v>a){b=a;a=v}else if(v>b)b=v}
+      const col=TM[m.tm[m.top[i]].id]?.c1||'#888',op=fade?.16+.84*Math.min(1,Math.pow((a-b)/.45,.8)):1;
+      el.setAttribute('fill',col);el.setAttribute('fill-opacity',op.toFixed(3));el.setAttribute('stroke',col);el.setAttribute('stroke-opacity',op.toFixed(3))})}
+  else{const col=TM[team].c1;let mx=0;for(let i=0;i<FN.c.length;i++)mx=Math.max(mx,m.sh[i*n+j0]);
+    FN.els.forEach((el,k)=>{const i=FN.elI[k],v=m.sh[i*n+j0];let op=.05+.95*Math.sqrt(v/mx);
+      if(fade&&m.top[i]!==j0)op*=.55;
+      el.setAttribute('fill',col);el.setAttribute('fill-opacity',op.toFixed(3));el.setAttribute('stroke','none')})}
+  FN.pinT=m.tm;FN.pinTeam=team;fnPins();
+  $('fnMapH').textContent=j0<0?`Who leads each area, ${SL(y)}`:`${tname(team,y)} fans, ${SL(y)}`;
+  $('fnMapNote').textContent=(j0<0?`${n} teams. Each U.S. county and Canadian census division in the colour of the team with the most modelled fans there`+(fade?'; paler areas are close races.':'.'):`Darker is a larger share of the area’s fans (strongest ${fnPct(Math.max(...FN.c.map((c,i)=>m.sh[i*n+j0])))})`+(fade?'; areas it doesn’t lead are paler.':'.'))+' Logos mark the arenas (a dot where the team then played under another name). Hover an area for its top three; tap one for its split. Zoom with + and −, or Ctrl/⌘ + scroll; drag to move around. Hawaii is modelled but not drawn.';
+  const ord=[...m.tm.keys()].sort((a,b)=>m.fans[b]-m.fans[a]);
+  if(j0<0){const b=ord[0],w=[...m.tm.keys()].sort((a,c)=>m.won[c]-m.won[a])[0];
+    $('fnFacts').innerHTML=[[n,'Teams'],[esc(nick(tname(m.tm[b].id,y))),'Biggest fanbase'],[fnPct(m.fans[b]/m.tot),'Its share of all fans'],[esc(nick(tname(m.tm[w].id,y))),'Most areas'],[m.won[w].toLocaleString(),'Areas it leads'],[FN.c.length.toLocaleString(),'Areas modelled']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}
+  else{const t=m.tm[j0],home=FN.c.reduce((b,c,i)=>{const d=fnMiles(c.lat,c.lon,t.lat,t.lon);return d<b[0]?[d,i]:b},[1e9,0])[1];
+    $('fnFacts').innerHTML=[[`${ord.indexOf(j0)+1} of ${n}`,'Fanbase rank'],[fnM(m.fans[j0]),'Modelled fans'],[fnPct(m.fans[j0]/m.tot),'Share of all fans'],[m.won[j0].toLocaleString(),'Areas it leads'],[m.stw[j0],'States and provinces it leads'],[fnPct(m.sh[home*n+j0]),'Share at home ('+esc(FN.c[home].nm)+')']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}
+  return {m,ord};
+}
+function drawFan(){
+  const {m,ord}=fnPaint(),y=FN.y;
+  $('fnTblH').textContent=`Biggest fanbases, ${SL(y)}`;
+  $('fnTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Fans</th><th>Share</th><th>Areas</th><th>States/provs</th><th>Years home</th><th>Cups</th></tr></thead><tbody>${ord.map((j,i)=>{const t=m.tm[j];return `<tr data-t="${t.id}" class="${t.id===FN.team?'sel':''}"><td>${i+1}</td><td class="l">${lg(t.id,y)}${esc(tname(t.id,y))}</td><td>${fnM(m.fans[j])}</td><td>${fnPct(m.fans[j]/m.tot)}</td><td>${m.won[j]}</td><td>${m.stw[j]||''}</td><td>${Math.round(t.yrs)}</td><td>${S.filter(r=>r.id===t.id&&r.s<=y&&r.cup).length||''}</td></tr>`}).join('')}</tbody>`;
+  const sts=Object.entries(m.st).map(([k,o])=>{const r=[...o.f.keys()].sort((a,b)=>o.f[b]-o.f[a]);return{k,nm:FN.stn[k]||k,o,r}}).sort((a,b)=>isCA(a.k)-isCA(b.k)||a.nm.localeCompare(b.nm));
+  $('fnStates').innerHTML=`<thead><tr><th class="l">State or province</th><th class="l">Favourite</th><th>Share</th><th class="l">Runner-up</th><th>Share</th></tr></thead><tbody>${sts.map(({nm,o,r})=>{const a=m.tm[r[0]].id,b=m.tm[r[1]]?.id;return `<tr data-t="${a}" class="${a===FN.team||b===FN.team?'sel':''}"><td class="l">${esc(nm)}</td><td class="l">${lg(a,y)}${esc(nick(tname(a,y)))}</td><td>${fnPct(o.f[r[0]]/o.pop)}</td><td class="l">${b?lg(b,y)+esc(nick(tname(b,y))):''}</td><td>${b?fnPct(o.f[r[1]]/o.pop):''}</td></tr>`}).join('')}</tbody>`;
+  drawFanCounty();drawFanChart();
+}
+function drawFanChart(){
+  const y0=M.firstSeason,y1=M.lastSeason,ser={};
+  const cur=fnModel(FN.y),ids=FN.team?[FN.team]:[...cur.tm.keys()].sort((a,b)=>cur.fans[b]-cur.fans[a]).slice(0,5).map(j=>cur.tm[j].id);
+  for(let y=y0;y<=y1;y++){const m=fnModel(y);for(const id of ids){const j=m.tm.findIndex(t=>t.id===id);if(j>=0)(ser[id]=ser[id]||[]).push([y,m.fans[j]/m.tot])}}
+  const mx=Math.max(.05,...Object.values(ser).flat().map(p=>p[1]))*1.1;
+  const X=y=>60+(y-y0)/(y1-y0)*820,Y=v=>290-v/mx*270;
+  let g='';for(let v=0;v<=mx;v+=mx>.3?.1:.05)g+=`<line x1="60" x2="880" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="54" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v*100)}%</text>`;
+  for(let y=1920;y<=y1;y+=10)g+=`<text x="${X(y)}" y="310" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  g+=`<line x1="${X(FN.y)}" x2="${X(FN.y)}" y1="20" y2="290" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+  for(const id of ids){const p=ser[id]||[];if(!p.length)continue;const col=TM[id].c1;
+    let d='',prev=null;for(const [y,v] of p){d+=(prev!=null&&y===prev+1?'L':'M')+X(y).toFixed(1)+' '+Y(v).toFixed(1);prev=y}
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5"/>`;const l=p[p.length-1];g+=`<text x="${X(l[0])+4}" y="${Y(l[1])+4}" font-size="12" fill="${col}" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(nick(TM[id].nm))}</text>`}
+  for(let y=y0;y<=y1;y++)g+=`<rect data-y="${y}" x="${X(y)-4}" y="20" width="8" height="270" fill="transparent"/>`;
+  const svg=$('fnChart');svg.innerHTML=g;
+  $('fnChartH').textContent=FN.team?`${TM[FN.team].nm}: share of all fans, 1917–18 to now`:'Share of all fans, 1917–18 to now';
+  $('fnChartNote').textContent=(FN.team?'The team’s':`The five biggest fanbases of ${SL(FN.y)}:`)+' modelled share of all U.S. and Canadian fans each season. Tap a season to map it.';
+  const tip=$('fnChartTip');
+  svg.onmousemove=e=>{const el=e.target.closest('[data-y]');if(!el){tip.hidden=true;return}const y=+el.dataset.y;
+    tip.innerHTML=`<b>${SL(y)}</b><br>`+ids.map(id=>{const p=(ser[id]||[]).find(q=>q[0]===y);return p?`${esc(nick(tname(id,y)))} ${fnPct(p[1])}`:''}).filter(Boolean).join('<br>');tip.hidden=false;
+    const r=svg.getBoundingClientRect();tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
+  svg.onmouseleave=()=>tip.hidden=true;
+}
+</script>
+</body>
+</html>
