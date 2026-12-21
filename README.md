@@ -107,4 +107,4 @@ Canadian division populations are census counts from 2006; earlier, each divisio
 
 **Coaches.** From each team-season infobox. Where a season had two or more coaches and the article gives no split, the season appears in each coach's list but its record is credited to none (524 coach-seasons).
 
-**TV.** U.S. Final audiences from Nielsen as quoted by Wikipedia: Fox and ABC network games only for 1995–2004, every game from 2006. No open game-by-game series exists for Canadian audiences; the tab quotes what the Wikipedia article reports.
+**TV.** U.S. Final audiences from Nielsen as quoted by Wikipedia: Fox and ABC network games only for 1995–2004, every game from 2006. The 2018 and 2019 Stanley Cup Finals (NBC/NBCSN) and 2026 Winter Classic (TNT/truTV) are from [Sports Media Watch](https://www.sportsmediawatch.com/category/ratings/). No open game-by-game series exists for Canadian audiences; the tab quotes what the Wikipedia article reports.
