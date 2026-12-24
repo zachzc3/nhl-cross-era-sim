@@ -1,0 +1,8 @@
+[
+ {"d": "2026-10-24", "a": "NSH", "h": "PIT", "as": 2, "hs": 3, "ot": "OT", "why": "overtime missing"},
+ {"d": "2026-11-03", "a": "STL", "h": "NYR", "as": 1, "hs": 3, "ot": "", "why": "Blues scored 1, not 2"},
+ {"d": "2026-11-19", "a": "LAK", "h": "TOR", "as": 4, "hs": 3, "ot": "SO", "why": "decided in a shootout, not overtime"},
+ {"d": "2026-11-25", "a": "CAR", "h": "TBL", "as": 3, "hs": 1, "ot": "", "why": "Hurricanes scored 3, not 4"},
+ {"d": "2026-11-28", "a": "TOR", "h": "PIT", "as": 2, "hs": 3, "ot": "OT", "why": "decided in overtime, not a shootout"},
+ {"d": "2026-12-17", "a": "LAK", "h": "PIT", "as": 3, "hs": 2, "ot": "OT", "why": "winner reversed: Los Angeles won"}
+]

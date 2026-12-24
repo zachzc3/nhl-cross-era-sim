@@ -80,6 +80,10 @@ def header_cols(line):
     return cells
 
 
+# seasons whose regular schedule began in September; in every other season September games are preseason
+SEPT_OPENER = {2027: '2026-09-29'}
+
+
 def parse_page(title, text):
     m = re.match(r'(\d{4})[–-](\d{2,4}) (.+) season', title)
     start = int(m.group(1))
@@ -124,8 +128,8 @@ def parse_page(title, text):
         mon = [v for k, v in MONTHS.items() if k[:3] == dm.group(1).lower()[:3]][0]
         yr = start if mon >= 8 else season
         iso = f'{yr}-{mon:02d}-{int(dm.group(2)):02d}'
-        if mon == 9:
-            continue  # September games are preseason
+        if mon == 9 and iso < SEPT_OPENER.get(season, '9999'):
+            continue  # preseason
         sc = re.search(r'(\d+)\s*[–\-−—�]+\s*(\d+)', clean(c.get('score', '')))
         if not sc:
             continue  # not played yet

@@ -34,6 +34,22 @@ CUP_NOTE = {1919: 'Final vs Seattle Metropolitans abandoned (Spanish flu)', 1925
             1924: 'beat Vancouver Maroons (PCHA) and Calgary Tigers (WCHL)', 1926: 'beat Victoria Cougars (WHL)'}
 
 
+def correct(w):
+    """apply scripts/corrections.json: results Wikipedia has wrong, taken from the NHL's own results (check_scores.py)"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'corrections.json'), encoding='utf-8') as f:
+        fixes = json.load(f)
+    at = {(r['date'], r['away'], r['home']): r for r in w}
+    for c in fixes:
+        k = (c['d'], c['a'], c['h'])
+        r = at.get(k)
+        if r is None:
+            print('correction: game not found', k)
+        elif (r['vs'], r['hs'], r['ot']) == (c['as'], c['hs'], c['ot']):
+            print('correction: Wikipedia is right now, can be removed', k)
+        else:
+            r.update(vs=c['as'], hs=c['hs'], ot=c['ot'])
+
+
 def load():
     g = []
     with open(os.path.join(RAW, 'dl538', 'nhl_elo.csv'), encoding='utf-8') as f:
@@ -55,6 +71,7 @@ def load():
                           ot=x['ot'] or '', n=int(x['neutral']), po=int(x['playoff'])))
     w, issues = wiki_games(os.path.join(RAW, 'wiki_gamelogs.json'), WIKI_FROM)
     print('wiki games', len(w), issues)
+    correct(w)
     for r in w:
         g.append(dict(s=r['season'], d=r['date'], h=r['home'], a=r['away'], hs=r['hs'], as_=r['vs'], ot=r['ot'],
                       n=r['neutral'], po=int(r['kind'] == 'po')))

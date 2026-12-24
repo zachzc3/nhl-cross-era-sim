@@ -1,7 +1,7 @@
 {
  "firstSeason": 1918,
  "lastSeason": 2027,
- "lastDate": "2026-12-12",
+ "lastDate": "2026-12-22",
  "elo": {
   "K": 2.0,
   "HFA": 49.0,
@@ -12,9 +12,9 @@
   "KP": 0.9,
   "KS": 0.42
  },
- "logloss": 0.65793,
- "gdPerElo": 0.00952,
- "games": 70789,
+ "logloss": 0.658,
+ "gdPerElo": 0.00951,
+ "games": 70876,
  "seasons": 109,
  "mean": 1505
 }
