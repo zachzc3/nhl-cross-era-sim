@@ -88,7 +88,8 @@ def games_per_team(g):
     per = defaultdict(list)
     for (s, t), n in c.items():
         per[s].append(n)
-    return {s: sorted(v)[len(v) // 2] for s, v in per.items()}
+    # a season under way is a full one, not a short one: its games so far must not raise K
+    return {s: max(sorted(v)[len(v) // 2], 82 if s >= WIKI_FROM else 0) for s, v in per.items()}
 
 
 def run_elo(g, p, gpt, keep=False):
@@ -184,9 +185,10 @@ def series_of(g):
                     w[r['a']] += 1
             a, b = k
             win = a if (w[a], gl[a]) > (w[b], gl[b]) else b
-            rows.append(dict(s=s, r=rr, a=a, b=b, wa=w[a], wb=w[b], ga=gl[a], gb=gl[b], t=len(ii) - w[a] - w[b], win=win,
+            done = s < WIKI_FROM or max(w[a], w[b]) >= 4
+            rows.append(dict(s=s, r=rr, done=done, a=a, b=b, wa=w[a], wb=w[b], ga=gl[a], gb=gl[b], t=len(ii) - w[a] - w[b], win=win,
                              g=ii, d0=g[ii[0]]['d'], d1=g[ii[-1]]['d']))
-        nr = max(x['r'] for x in rows)
+        nr = 4 if s >= WIKI_FROM else max(x['r'] for x in rows)
         for x in rows:
             x['nr'] = nr
         for i in idx:
@@ -315,9 +317,9 @@ def main():
                 lost = x['win'] != t
                 if 'po' not in y or x['r'] >= y['po']:
                     y['po'] = x['r']
-                    y['pout'] = 1 if lost else 0
+                    y['pout'] = 1 if lost and x['done'] else 0
                     y['popp'] = x['b'] if t == x['a'] else x['a']
-        fin = [x for x in rows if x['r'] == x['nr']]
+        fin = [x for x in rows if x['r'] == x['nr'] and x['done']]
         nhl = fin[0]['win'] if fin else None
         cup = CUP_EARLY.get(s, nhl) if s < 1927 else nhl
         if fin:
@@ -375,7 +377,7 @@ def main():
         out_ts.append(row)
     json.dump(out_ts, open(os.path.join(OUT, 'seasons.json'), 'w'), separators=(',', ':'))
     json.dump([dict(s=x['s'], r=x['r'], nr=x['nr'], rn=round_name(x['s'], x['r'], x['nr']), a=x['a'], b=x['b'], wa=x['wa'],
-                    wb=x['wb'], t=x['t'], ga=x['ga'], gb=x['gb'], win=x['win'], d0=x['d0'], d1=x['d1']) for x in ser],
+                    wb=x['wb'], t=x['t'], ga=x['ga'], gb=x['gb'], win=x['win'], d0=x['d0'], d1=x['d1']) for x in ser if x['done']],
               open(os.path.join(OUT, 'series.json'), 'w'), separators=(',', ':'))
     json.dump(champs, open(os.path.join(OUT, 'champions.json'), 'w'), separators=(',', ':'))
     teams = []

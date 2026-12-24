@@ -28,6 +28,9 @@ function seriesOf(s,id,r){return SR.find(x=>x.s===s&&x.r===r&&(x.a===id||x.b===i
 function finish(x){
   if(!x)return'';
   if(x.cup)return x.s<1927?'Won the Stanley Cup':'<span class="trophy">🏆</span> Won the Stanley Cup';
+  if(x.s===M.lastSeason&&!C.some(c=>c.s===x.s&&c.cup)){
+    if(x.po!=null&&!x.pout)return'Playoffs under way';
+    if(!S.some(r=>r.s===x.s&&r.po!=null))return'Season under way'}
   if(x.po==null)return x.s===2005?'':'Missed playoffs';
   const sr=seriesOf(x.s,x.id,x.po);const rn=sr?sr.rn:'playoffs';
   if(!x.pout){ // won its last series but no Cup: an NHL final before 1927
