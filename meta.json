@@ -12,9 +12,9 @@
   "KP": 0.9,
   "KS": 0.42
  },
- "logloss": 0.658,
+ "logloss": 0.65801,
  "gdPerElo": 0.00952,
- "games": 70879,
+ "games": 70910,
  "seasons": 109,
  "mean": 1505
 }

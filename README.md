@@ -25,8 +25,8 @@ Live: https://zachzc3.github.io/nhl-cross-era-sim/
 | Source | Used for | License |
 | --- | --- | --- |
 | FiveThirtyEight, [`nhl_elo.csv`](https://github.com/fivethirtyeight/data/tree/master/nhl-forecasts) (the Internet Archive's copy of March 2025, since the original link now redirects) | Game dates, teams, scores, overtime and shootout, neutral-site and playoff flags, 1917–18 to the 2023 Final. 538's own ratings are not read | CC BY 4.0 |
-| Wikipedia, team-season articles ("2024–25 Florida Panthers season") | Game logs from 2023–24 to 2025–26; each team-season's head coach, captain, general manager, points leader and arena (the infobox) | CC BY-SA 4.0 |
-| The NHL's public schedule and standings ([api-web.nhle.com](https://api-web.nhle.com/v1/schedule/2026-10-01)) | Results of the current season, from 2026–27, read by `scripts/refresh.py` | Scores are facts; not openly licensed |
+| Wikipedia, team-season articles ("2024–25 Florida Panthers season") | Each team-season's head coach, captain, general manager, points leader and arena (the infobox) | CC BY-SA 4.0 |
+| The NHL's public schedule and standings ([api-web.nhle.com](https://api-web.nhle.com/v1/schedule/2026-10-01)) | Results from 2023–24 on, read by `scripts/refresh.py` | Scores are facts; not openly licensed |
 | Wikipedia | Each arena's location, opening and closing years and capacity; every draft pick ("1985 NHL entry draft"), each amateur club's location (or its city's); Hockey Hall of Fame members; Stanley Cup Final and Winter Classic audiences as those articles quote Nielsen and Numeris, with their sources there | CC BY-SA 4.0 |
 | [KnowRivalry](https://knowrivalry.com/league/nhl/) (fan surveys) | Rivalry points each team's fans give their rivals | CC BY-SA |
 | [us-atlas](https://github.com/topojson/us-atlas) `counties-10m` | U.S. county and state outlines (Census Bureau cartographic boundaries) | ISC (Census data: public domain) |
@@ -88,7 +88,7 @@ Wikipedia requests go 25 titles at a time (10 for full articles), one at a time,
 
 ## The model
 
-**Games.** 70,879 games: every regular-season and playoff game since December 19, 1917. 538's file runs to the 2023 Final; from 2023–24 the Wikipedia game logs are paired by date and teams (preseason games dropped), every team has its 82 games, and the 2023 games in both agree on 1,399 of 1,400. Franchises follow their lineage: the Hamilton Tigers include the 1920 Quebec Bulldogs, the St. Louis Eagles the original Ottawa Senators, the California/Cleveland line the Seals and Barons, and Utah the Winnipeg Jets and Coyotes (538's and the NHL's own records do the same for the Coyotes). The 2004–05 season was not played.
+**Games.** 70,910 games: every regular-season and playoff game since December 19, 1917. 538's file runs to the 2023 Final; results from 2023–24 on are the NHL's own (`refresh.py --since 2024`), and every team has its 82 games in each finished season. Franchises follow their lineage: the Hamilton Tigers include the 1920 Quebec Bulldogs, the St. Louis Eagles the original Ottawa Senators, the California/Cleveland line the Seals and Barons, and Utah the Winnipeg Jets and Coyotes (538's and the NHL's own records do the same for the Coyotes). The 2004–05 season was not played.
 
 **Corrections.** `scripts/corrections.json` lists results Wikipedia has wrong, replaced with the NHL's own ([api-web.nhle.com](https://api-web.nhle.com/v1/schedule/2026-10-01)); `build.py` applies them and says when one is no longer needed. September games are dropped as preseason unless the season is in `SEPT_OPENER` in `wikilogs.py` (2026–27 opened on September 29).
 
