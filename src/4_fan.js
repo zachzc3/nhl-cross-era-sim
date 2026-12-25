@@ -134,7 +134,7 @@ SETUPS.push(function setupFan(){
   const pickT=e=>{const tr=e.target.closest('[data-t]');if(tr)go('fanbase/'+FN.y+'/'+tr.dataset.t)};
   $('fnTbl').onclick=pickT;$('fnStates').onclick=pickT;$('fnCounty').onclick=pickT;
   $('fnChart').onclick=e=>{const el=e.target.closest('[data-y]');if(el)go('fanbase/'+el.dataset.y+(FN.team?'/'+FN.team:''))};
-  const svg=$('fnMap'),W=975,H=640,setVB=()=>{svg.setAttribute('viewBox',FN.vb.map(v=>v.toFixed(1)).join(' '));fnPins()};
+  const svg=$('fnMap'),W=975,H=640,setVB=()=>{svg.style.touchAction=FN.vb[2]<W?'none':'';svg.setAttribute('viewBox',FN.vb.map(v=>v.toFixed(1)).join(' '));fnPins()};
   const zoom=(k,cx,cy)=>{let [x,y,w,h]=FN.vb;const nw=Math.min(W,Math.max(W/12,w/k)),nh=nw*H/W;
     cx=cx??x+w/2;cy=cy??y+h/2;x=cx-(cx-x)*nw/w;y=cy-(cy-y)*nh/h;
     FN.vb=[Math.max(0,Math.min(W-nw,x)),Math.max(0,Math.min(H-nh,y)),nw,nh];setVB()};
